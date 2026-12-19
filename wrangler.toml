@@ -1,5 +1,7 @@
 name = "ammamma-sites"
 main = "src/index.js"
+workers_dev = true
+routes = [{ pattern = "*.annambox.com/*", zone_name = "annambox.com" }]
 compatibility_date = "2026-11-01"
 
 [[rules]]
@@ -21,7 +23,7 @@ binding = "AI"
 
 [vars]
 BASE_DOMAIN = "annambox.com"
-DOMAIN_LIVE = "0"
+DOMAIN_LIVE = "1"
 SITE_NAME = "Ammamma Sites"
 # TURNSTILE_SITEKEY = ""   # set to turn on the human check
 # Secrets (set with `wrangler secret put`): ADMIN_TOKEN, TURNSTILE_SECRET
