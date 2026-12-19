@@ -1,0 +1,198 @@
+import { esc, html, json, err, randomToken, sha256, hashPin, same, nonce, allow, clientKey, verifyTurnstile, securityHeaders } from './lib.js';
+import { validate, slugFrom, blockedWord } from './shop.js';
+import { renderShop, renderPoster, simplePage, SHOP_CSP } from './render.js';
+import BUILDER from './builder.html';
+import EDITOR from './edit.html';
+import CSS from './app.css';
+
+const LIMITS = { createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200 };
+const MAX_PHOTO = 600 * 1024;
+const LOCK_MS = 15 * 60 * 1000;
+
+const appCsp = (n) =>
+  `default-src 'none'; script-src 'nonce-${n}' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
+
+const page = (tpl, env, extra = {}) => {
+  const n = nonce();
+  let out = tpl.replaceAll('{{NONCE}}', n).replaceAll('{{SITEKEY}}', esc(env.TURNSTILE_SITEKEY || ''));
+  for (const [k, v] of Object.entries(extra)) out = out.replaceAll(`{{${k}}}`, esc(v));
+  return html(out, { csp: appCsp(n) });
+};
+
+const readJson = async (request, max = 64 * 1024) => {
+  const len = Number(request.headers.get('content-length') || 0);
+  if (len > max) return null;
+  const text = await request.text();
+  if (text.length > max) return null;
+  try { return JSON.parse(text); } catch { return null; }
+};
+
+const goodPin = (pin) => /^\d{4}$/.test(pin) && !/^(\d)\1{3}$/.test(pin) && !['1234', '4321', '0123', '9876'].includes(pin);
+
+async function uniqueSlug(env, name) {
+  const base = slugFrom(name);
+  const tries = base ? [base, `${base}-2`, `${base}-3`, `${base}-${randomToken(3).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`] : [];
+  for (const s of tries) {
+    const hit = await env.DB.prepare('SELECT 1 FROM shops WHERE slug = ?').bind(s).first();
+    if (!hit) return s;
+  }
+  return `shop-${randomToken(4).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`;
+}
+
+async function loadShop(env, slug) {
+  if (!/^[a-z0-9-]{3,40}$/.test(slug)) return null;
+  return env.DB.prepare('SELECT * FROM shops WHERE slug = ?').bind(slug).first();
+}
+
+// Checks the secret edit link and the PIN together. Five wrong tries lock editing for 15 minutes.
+async function authorise(env, body) {
+  const row = await loadShop(env, String(body?.slug || ''));
+  if (!row || row.status !== 'live') return { error: err('not_found', 'ఈ shop దొరకలే', 'Shop not found', 404) };
+  const now = Date.now();
+  if (row.locked_until > now) {
+    const mins = Math.ceil((row.locked_until - now) / 60000);
+    return { error: err('locked', `చాలా సార్లు తప్పు PIN. ${mins} నిమిషాలు ఆగి మళ్ళీ try చెయ్యి`, `Too many wrong tries. Try again in ${mins} min`, 429) };
+  }
+  const tokenOk = same(await sha256(String(body?.token || '')), row.edit_hash);
+  const { hash } = await hashPin(String(body?.pin || ''), row.pin_salt);
+  if (tokenOk && same(hash, row.pin_hash)) {
+    if (row.fails) await env.DB.prepare('UPDATE shops SET fails = 0 WHERE slug = ?').bind(row.slug).run();
+    return { row };
+  }
+  const fails = row.fails + 1;
+  if (fails >= 5) await env.DB.prepare('UPDATE shops SET fails = 0, locked_until = ? WHERE slug = ?').bind(now + LOCK_MS, row.slug).run();
+  else await env.DB.prepare('UPDATE shops SET fails = ? WHERE slug = ?').bind(fails, row.slug).run();
+  return { error: err('bad_pin', 'PIN లేదా edit link తప్పు', 'Wrong PIN or edit link', 403) };
+}
+
+const api = {
+  async photo(request, env) {
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'photo:' + ip, LIMITS.photosPerDay))) return err('limit', 'ఇవాళ్టికి photos limit అయిపోయింది', 'Photo limit reached for today', 429);
+    const buf = new Uint8Array(await request.arrayBuffer());
+    if (buf.length < 100 || buf.length > MAX_PHOTO) return err('size', 'Photo చాలా పెద్దది', 'Photo too large');
+    const isJpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    const isWebp = buf[0] === 0x52 && buf[1] === 0x49 && buf[8] === 0x57 && buf[9] === 0x45;
+    if (!isJpg && !isWebp) return err('type', 'Photo మాత్రమే పంపు', 'Only photos are allowed');
+    const key = `p/${randomToken(18)}.${isJpg ? 'jpg' : 'webp'}`;
+    await env.PHOTOS.put(key, buf, { httpMetadata: { contentType: isJpg ? 'image/jpeg' : 'image/webp', cacheControl: 'public, max-age=31536000, immutable' } });
+    return json({ ok: true, key });
+  },
+
+  async preview(request, env) {
+    const body = await readJson(request);
+    const v = validate(body?.data);
+    if (!v.ok) return err('field', 'వివరాలు సరిగ్గా లేవు', 'Some details are missing', 400);
+    return json({ ok: true, html: renderShop('preview', v.data, { origin: new URL(request.url).origin, preview: true }) });
+  },
+
+  async create(request, env) {
+    const body = await readJson(request);
+    if (!body) return err('bad', 'మళ్ళీ try చెయ్యి', 'Please try again');
+    if (!(await verifyTurnstile(env, body.turnstile, request))) return err('human', 'మనిషివేనా? Box tick చెయ్యి', 'Please complete the human check', 403);
+    const v = validate(body.data);
+    if (!v.ok) return err('field_' + v.field, 'వివరాలు సరిగ్గా లేవు', `Please check: ${v.field}`);
+    const bad = blockedWord(v.data);
+    if (bad) return err('blocked', 'ఈ పదాలు shop website లో వాడలేం', 'That kind of content is not allowed on shop websites');
+    const pin = String(body.pin || '');
+    if (!goodPin(pin)) return err('pin', 'PIN 4 అంకెలు, 1111 / 1234 లాంటివి వద్దు', 'PIN must be 4 digits, not too simple');
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'create:' + ip, LIMITS.createsPerDay))) return err('limit', 'ఇవాళ్టికి ఇంకా websites చేయలేవు, రేపు try చెయ్యి', 'Daily limit reached, try tomorrow', 429);
+    const slug = await uniqueSlug(env, v.data.name);
+    const token = randomToken(24);
+    const { hash, salt } = await hashPin(pin);
+    const now = Date.now();
+    await env.DB.prepare('INSERT INTO shops (slug, data, pin_hash, pin_salt, edit_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(slug, JSON.stringify(v.data), hash, salt, await sha256(token), now, now).run();
+    const origin = new URL(request.url).origin;
+    return json({ ok: true, slug, url: `${origin}/s/${slug}`, poster: `${origin}/s/${slug}/poster`, editUrl: `${origin}/edit/${slug}#k=${token}` });
+  },
+
+  async unlock(request, env) {
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'unlock:' + ip, LIMITS.unlocksPerDay))) return err('limit', 'కొంచెం ఆగి try చెయ్యి', 'Please wait and try again', 429);
+    const body = await readJson(request);
+    const a = await authorise(env, body);
+    if (a.error) return a.error;
+    return json({ ok: true, data: JSON.parse(a.row.data) });
+  },
+
+  async update(request, env) {
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'unlock:' + ip, LIMITS.unlocksPerDay))) return err('limit', 'కొంచెం ఆగి try చెయ్యి', 'Please wait and try again', 429);
+    const body = await readJson(request);
+    const a = await authorise(env, body);
+    if (a.error) return a.error;
+    const v = validate(body.data);
+    if (!v.ok) return err('field_' + v.field, 'వివరాలు సరిగ్గా లేవు', `Please check: ${v.field}`);
+    if (blockedWord(v.data)) return err('blocked', 'ఈ పదాలు shop website లో వాడలేం', 'That kind of content is not allowed on shop websites');
+    await env.DB.prepare('UPDATE shops SET data = ?, updated_at = ? WHERE slug = ?').bind(JSON.stringify(v.data), Date.now(), a.row.slug).run();
+    return json({ ok: true });
+  },
+};
+
+async function admin(request, env, path) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!env.ADMIN_TOKEN || !same(auth, `Bearer ${env.ADMIN_TOKEN}`)) return new Response('Not found', { status: 404 });
+  if (path === '/admin/reports' && request.method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT slug, reason, at FROM reports ORDER BY at DESC LIMIT 200').all();
+    return json({ ok: true, reports: results });
+  }
+  if (path === '/admin/takedown' && request.method === 'POST') {
+    const body = await readJson(request);
+    const status = body?.restore ? 'live' : 'down';
+    await env.DB.prepare('UPDATE shops SET status = ? WHERE slug = ?').bind(status, String(body?.slug || '')).run();
+    return json({ ok: true, status });
+  }
+  return new Response('Not found', { status: 404 });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method === 'HEAD' ? 'GET' : request.method;
+    try {
+      if (method === 'GET' && (path === '/' || path === '/new')) return page(BUILDER, env);
+      if (method === 'GET' && path === '/app.css') return new Response(CSS, { headers: securityHeaders({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }) });
+      if (method === 'GET' && path === '/health') return json({ ok: true });
+      if (method === 'GET' && path === '/favicon.ico') return new Response(null, { status: 204 });
+
+      let m;
+      if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})\/?$/))) {
+        const row = await loadShop(env, m[1]);
+        if (!row) return html(simplePage('Not found', 'ఈ shop దొరకలే', 'This shop does not exist.'), { status: 404, csp: SHOP_CSP });
+        if (row.status !== 'live') return html(simplePage('Unavailable', 'ఈ page ఇప్పుడు అందుబాటులో లేదు', 'This page is not available.', 410), { status: 410, csp: SHOP_CSP });
+        return html(renderShop(row.slug, JSON.parse(row.data), { origin: url.origin }), { csp: SHOP_CSP, cache: 'no-cache' });
+      }
+      if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})\/poster$/))) {
+        const row = await loadShop(env, m[1]);
+        if (!row || row.status !== 'live') return html(simplePage('Not found', 'ఈ shop దొరకలే', 'This shop does not exist.'), { status: 404, csp: SHOP_CSP });
+        return html(renderPoster(row.slug, JSON.parse(row.data), url.origin), { csp: SHOP_CSP });
+      }
+      if (method === 'GET' && (m = path.match(/^\/edit\/([a-z0-9-]{3,40})$/))) return page(EDITOR, env, { SLUG: m[1] });
+      if (method === 'GET' && (m = path.match(/^\/(p\/[A-Za-z0-9_-]{16,40}\.(jpg|webp))$/))) {
+        const obj = await env.PHOTOS.get(m[1]);
+        if (!obj) return new Response('Not found', { status: 404 });
+        return new Response(obj.body, { headers: securityHeaders({ 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' }) });
+      }
+      if (method === 'POST' && (m = path.match(/^\/r\/([a-z0-9-]{3,40})$/))) {
+        const ip = await clientKey(request);
+        if (await allow(env, 'report:' + ip, LIMITS.reportsPerDay)) {
+          await env.DB.prepare('INSERT INTO reports (slug, reason, at) VALUES (?, ?, ?)').bind(m[1], 'page report', Date.now()).run();
+        }
+        return html(simplePage('Thanks', 'Thanks! మేము చూస్తాం', 'Thank you, we will check this page.', 200), { csp: SHOP_CSP });
+      }
+      if (path.startsWith('/admin/')) return admin(request, env, path);
+      if (method === 'POST' && path.startsWith('/api/')) {
+        if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return err('origin', 'అనుమతి లేదు', 'Not allowed', 403);
+        const fn = { '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update }[path];
+        if (fn) return fn(request, env);
+      }
+      return html(simplePage('Not found', 'ఈ page లేదు', 'Page not found.'), { status: 404, csp: SHOP_CSP });
+    } catch (e) {
+      console.error(e);
+      return err('server', 'ఏదో తప్పు జరిగింది, మళ్ళీ try చెయ్యి', 'Something went wrong, please try again', 500);
+    }
+  },
+};

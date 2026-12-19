@@ -1,0 +1,22 @@
+name = "ammamma-sites"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.css", "**/*.client.js"]
+fallthrough = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ammamma-sites"
+database_id = "local-dev-placeholder"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "ammamma-sites-photos"
+
+[vars]
+SITE_NAME = "Ammamma Sites"
+# TURNSTILE_SITEKEY = ""   # set to turn on the human check
+# Secrets (set with `wrangler secret put`): ADMIN_TOKEN, TURNSTILE_SECRET
