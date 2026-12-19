@@ -29,7 +29,7 @@ export function renderShop(slug, d, { origin, preview = false } = {}) {
   const t = THEMES[TYPES[d.type]?.theme] || THEMES.green;
   const type = TYPES[d.type] || TYPES.other;
   const title = d.nameAlt ? `${d.name} · ${d.nameAlt}` : d.name;
-  const eyebrow = [type.en, d.area.split(',').pop().trim()].filter(Boolean).join(' · ');
+  const eyebrow = type.en;
   const orderAll = waLink(d.whatsapp, `నమస్తే ${d.name}! నేను order చేయాలనుకుంటున్నా. Hi, I'd like to order:`);
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.name + ' ' + d.area)}`;
   const rows = d.items.map((it) => {
@@ -99,7 +99,6 @@ ${d.about ? `<p class="about">${esc(d.about)}</p>` : ''}
 ${d.items.length ? `<section aria-labelledby="pl"><h2 id="pl">ధరలు · Price list</h2><ul class="list">${rows}</ul></section>` : ''}
 <section aria-labelledby="vs"><h2 id="vs">Visit · మా shop</h2><dl class="info">
 ${d.area ? `<div><dt>Address</dt><dd>${esc(d.area)}<br><a class="link" href="${esc(maps)}">Directions · దారి ${icon.arrow}</a></dd></div>` : ''}
-${d.hours ? `<div><dt>Hours</dt><dd>${esc(d.hours)}</dd></div>` : ''}
 <div><dt>Phone</dt><dd><a class="link" style="margin:0" href="tel:+91${esc(d.whatsapp)}">${esc(fmtPhone(d.whatsapp))}</a></dd></div>
 </dl></section>
 <footer><a href="/">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>

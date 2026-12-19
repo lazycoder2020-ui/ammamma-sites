@@ -91,11 +91,10 @@
           h('h1', { style: 'font-size:42px;line-height:1.06', text: '2 నిమిషాల్లో నీ shop website' }),
           h('div', { class: 'sub', style: 'font-size:18px', text: 'Your shop website in 2 minutes. Just your phone.' })),
         h('ul', { style: 'list-style:none;margin:8px 0 0;padding:0;border-top:1px solid #DAD5C7' },
-          ...[['WhatsApp order button', 'Customers order in one tap'], ['Prices నువ్వే మార్చుకో', 'Change prices anytime'], ['QR poster', 'Print it for your counter'], ['Safe', 'Nothing to hack, no passwords']]
+          ...[['WhatsApp order button', 'Customers order in one tap'], ['Prices నువ్వే మార్చుకో', 'Change prices anytime'], ['QR poster', 'Print it for your counter'], ['Safe', 'Nothing to hack']]
             .map(([a, b]) => h('li', { style: 'display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #DAD5C7' }, h('b', { style: 'font-weight:600', text: a }), h('span', { style: 'color:#5F6A5A;text-align:right', text: b })))),
         h('div', { class: 'grow' }),
         next('మొదలు పెట్టు', 'Start', () => go(1)),
-        h('div', { class: 'hint', style: 'text-align:center', text: 'తెలుగు + English · Login అవసరం లేదు / No login' }),
       ];
     },
     type() {
@@ -109,8 +108,8 @@
       const a = h('input', { id: 'nm', autocomplete: 'organization', maxlength: 60, placeholder: 'Lakshmi Pickles' }); a.value = S.d.name;
       const b = h('input', { id: 'na', maxlength: 60, placeholder: 'లక్ష్మి పచ్చళ్ళు' }); b.value = S.d.nameAlt;
       return [top(), head('నీ shop పేరు ఏంటి?', "What is your shop's name?"),
-        h('div', {}, h('label', { for: 'nm', text: 'షాప్ పేరు (English) · Shop name' }), a),
-        h('div', {}, h('label', { for: 'na', text: 'తెలుగులో పేరు (optional) · Name in Telugu' }), b),
+        h('div', {}, h('label', { for: 'nm', text: 'English లో · In English' }), a),
+        h('div', {}, h('label', { for: 'na', text: 'తెలుగులో (optional) · In Telugu' }), b),
         h('div', { class: 'card hint', text: 'Type చేయలేవా? Keyboard లో mic నొక్కి చెప్పు. · Tap the mic on your keyboard and speak.' }),
         msgBox, h('div', { class: 'grow' }),
         next('తర్వాత', 'Next', () => { S.d.name = a.value.trim(); S.d.nameAlt = b.value.trim(); if (S.d.name.length < 2) return say('షాప్ పేరు రాయి', 'Please write the shop name'); go(3); })];
@@ -136,7 +135,7 @@
     whatsapp() {
       const w = h('input', { id: 'wa', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: 10, placeholder: '98765 43210' }); w.value = S.d.whatsapp;
       return [top(), head('నీ WhatsApp number?', 'Your WhatsApp number'),
-        h('div', {}, h('label', { for: 'wa', text: 'WhatsApp number (10 అంకెలు · 10 digits)' }), w),
+        h('div', {}, h('label', { for: 'wa', text: '10 అంకెలు · 10 digits' }), w),
         h('div', { class: 'card hint', text: 'Customers order ఈ number కే వస్తయ్. Call కూడా ఇదే. · Orders and calls come to this number.' }),
         msgBox, h('div', { class: 'grow' }),
         next('తర్వాత', 'Next', () => { const v = w.value.replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(v)) return say('10 అంకెల number రాయి', 'Please enter a 10-digit mobile number'); S.d.whatsapp = v; go(5); })];
@@ -146,7 +145,7 @@
       const t = h('input', { id: 'hr', maxlength: 60, placeholder: '9 AM – 8 PM, Sunday holiday' }); t.value = S.d.hours;
       const ab = h('textarea', { id: 'ab', maxlength: 200, placeholder: 'ఇంట్లో చేసిన పచ్చళ్ళు, 20 ఏళ్ల నుంచి · Homemade since 2005' }); ab.value = S.d.about;
       return [top(), head('Shop ఎక్కడ? ఎప్పుడు?', 'Where and when are you open?'),
-        h('div', {}, h('label', { for: 'ar', text: 'ఊరు / area · Village or area' }), a),
+        h('div', {}, h('label', { for: 'ar', text: 'ఊరు · Village or area' }), a),
         h('div', {}, h('label', { for: 'hr', text: 'సమయం · Timings' }), t),
         h('div', {}, h('label', { for: 'ab', text: 'నీ shop గురించి ఒక line (optional) · One line about your shop' }), ab),
         h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => { S.d.area = a.value.trim(); S.d.hours = t.value.trim(); S.d.about = ab.value.trim(); go(6); })];
@@ -154,7 +153,7 @@
     cover() {
       const box = h('button', { class: 'photo', type: 'button', on: { click: () => pickPhoto((k) => { S.d.cover = k; save(); render(); }) } });
       if (S.d.cover) box.append(h('img', { src: '/' + S.d.cover, alt: 'Shop photo' }));
-      else box.append(svg('M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 44, '#6B5B4B'), h('b', { text: 'Shop photo తియ్యి' }), h('span', { text: 'Add a photo of your shop' }));
+      else box.append(svg('M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 44, '#6B5B4B'), h('b', { text: 'తియ్యి · Tap to add' }));
       return [top(), head('నీ shop photo', 'A photo of your shop (optional)'), box,
         h('div', { class: 'hint', text: 'Photo లో location ఉండదు, మేము తీసేస్తాం. · We remove location data from photos.' }),
         msgBox, h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => go(7))];
@@ -213,12 +212,12 @@
         render();
       } } }));
     }
-    return [top(), head(te, en), row, msgBox, pad, h('div', { class: 'hint', style: 'text-align:center', text: '1111, 1234 లాంటివి వద్దు · Not 1111 or 1234' })];
+    return [top(), head(te, en), row, msgBox, pad, key === 'pin' ? h('div', { class: 'hint', style: 'text-align:center', text: '1111, 1234 లాంటివి వద్దు · Not 1111 or 1234' }) : null];
   }
 
   function render() {
     const name = STEPS[S.step];
-    app.replaceChildren(...screens[name]());
+    app.replaceChildren(...screens[name]().filter(Boolean));
   }
   render();
 })();
