@@ -160,12 +160,12 @@
     },
     name() {
       const a = h('input', { id: 'nm', autocomplete: 'organization', maxlength: 60, placeholder: isSvc() ? 'Ravi Electricals' : 'Lakshmi Pickles' }); a.value = S.d.name;
-      const b = h('input', { id: 'na', maxlength: 60, placeholder: isSvc() ? 'రవి ఎలక్ట్రికల్స్' : 'లక్ష్మి పచ్చళ్ళు' }); b.value = S.d.nameAlt;
+      const b = h('input', { id: 'na', maxlength: 60, placeholder: S.d.lang === 'hi' ? (isSvc() ? 'रवि इलेक्ट्रिकल्स' : 'लक्ष्मी अचार') : (isSvc() ? 'రవి ఎలక్ట్రికల్స్' : 'లక్ష్మి పచ్చళ్ళు') }); b.value = S.d.nameAlt;
       return [top(), head(isSvc() ? 'నీ పని పేరు ఏంటి?' : 'నీ shop పేరు ఏంటి?', isSvc() ? 'Your business name (or your own name)' : "What is your shop's name?"),
         h('div', {}, h('label', { for: 'nm', text: 'English లో · In English' }), a),
-        S.d.lang === 'en' ? null : h('div', {}, h('label', { for: 'na', text: 'తెలుగులో (optional) · In Telugu' }), b),
+        S.d.lang === 'en' ? null : h('div', {}, h('label', { for: 'na', text: S.d.lang === 'hi' ? 'In Hindi (optional) · हिंदी में' : 'తెలుగులో (optional) · In Telugu' }), b),
         h('div', {}, h('label', { text: 'Website భాష · Website language' }), h('div', { class: 'seg', role: 'radiogroup' },
-          ...[['te', 'తెలుగు + English'], ['en', 'English only']].map(([v, l]) => h('button', { type: 'button', role: 'radio', class: (S.d.lang || 'te') === v ? 'on' : '', 'aria-checked': String((S.d.lang || 'te') === v), on: { click: () => { S.d.name = a.value; S.d.nameAlt = b.value; S.d.lang = v; save(); render(); } } }, l)))),
+          ...[['te', 'తెలుగు + English'], ['hi', 'हिंदी + English'], ['en', 'English only']].map(([v, l]) => h('button', { type: 'button', role: 'radio', class: (S.d.lang || 'te') === v ? 'on' : '', 'aria-checked': String((S.d.lang || 'te') === v), on: { click: () => { S.d.name = a.value; S.d.nameAlt = b.value; S.d.lang = v; save(); render(); } } }, l)))),
         h('div', { class: 'card hint', text: 'Type చేయలేవా? Keyboard లో mic నొక్కి చెప్పు. · Tap the mic on your keyboard and speak.' }),
         msgBox, h('div', { class: 'grow' }),
         next('తర్వాత', 'Next', () => { S.d.name = a.value.trim(); S.d.nameAlt = b.value.trim(); if (S.d.name.length < 2) return say('షాప్ పేరు రాయి', 'Please write the shop name'); go(at('items')); })];

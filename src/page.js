@@ -52,12 +52,14 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   const OS = openState(d);
   if (!d.hours && OS.hours) d.hours = OS.hours;
   const T = TYPES[d.type] || TYPES.other;
-  const EN = d.lang === 'en';
-  const L = (te, en) => (EN ? en : te);
+  const EN = d.lang === 'en', HI = d.lang === 'hi';
+  // te: Telugu + English, en: English only, hi: Hindi + English
+  const L = (te, en, hi) => (EN ? en : HI ? (hi ?? en) : te);
+  const TYPE_HI = { kirana: 'किराना', food: 'अचार और खाना', mobile: 'मोबाइल शॉप', clothes: 'कपड़े', farmer: 'किसान', hotel: 'होटल और टिफ़िन', milk: 'दूध और डेयरी', other: 'दुकान', electrician: 'इलेक्ट्रीशियन', tailor: 'दर्ज़ी', beauty: 'ब्यूटी पार्लर', tutor: 'ट्यूशन', repair: 'रिपेयर', driver: 'ड्राइवर और किराया', rent: 'किराया और बिक्री', service: 'सेवा' };
   const service = (d.kind || T.kind) === 'service';
   const p = PALETTES[d.type] || PALETTES.other;
   const title = d.nameAlt && d.lang !== 'en' ? `${d.name} · ${d.nameAlt}` : d.name;
-  const hello = EN ? `Hi ${d.name}! ` : `నమస్తే ${d.name}! `;
+  const hello = EN ? `Hi ${d.name}! ` : HI ? `नमस्ते ${d.name}! ` : `నమస్తే ${d.name}! `;
   const orderAll = waLink(d.whatsapp, service ? `${hello}I'd like to book a visit.` : `${hello}I'd like to order:`);
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.name} ${d.area}`)}`;
   const town = (d.area.split(',').pop() || '').trim();
@@ -66,7 +68,7 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   const [h1a, h1b] = headline(d);
 
   // --- strip of words that scrolls along the top
-  const words = [T.en, service ? L('WhatsApp లో book చెయ్యి', 'Book on WhatsApp') : L('WhatsApp లో order', 'Order on WhatsApp'), town, EN ? d.about : (d.nameAlt || T.te), d.hours].filter(Boolean);
+  const words = [T.en, service ? L('WhatsApp లో book చెయ్యి', 'Book on WhatsApp', 'WhatsApp पर बुक करें') : L('WhatsApp లో order', 'Order on WhatsApp', 'WhatsApp पर ऑर्डर'), town, EN ? d.about : HI ? (d.nameAlt || TYPE_HI[d.type]) : (d.nameAlt || T.te), d.hours].filter(Boolean);
   const strip = words.length >= 3 ? `<div class="strip" aria-hidden="true"><div class="mq">${[...words, ...words].map((w) => `<span>${esc(w)}</span><i>✺</i>`).join('')}</div></div>` : '';
 
   // --- offer banner, hidden after its end date
@@ -88,7 +90,7 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
     : `<span class="eyebrow">${esc(T.en.toUpperCase())}${town ? ` · ${esc(town.toUpperCase())}` : ''}</span>`;
   const hero = `<section class="hero"><div class="hin">${badge}
 <h1>${esc(h1a)}${h1b ? `<br><em>${esc(h1b)}</em>` : ''}</h1>
-${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : `<p class="tel">${esc(d.nameAlt || d.about || T.te)}</p>`}
+${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : HI ? `<p class="tel hi">${esc(d.nameAlt || d.about || TYPE_HI[d.type] || '')}</p>` : `<p class="tel">${esc(d.nameAlt || d.about || T.te)}</p>`}
 <div class="cta"><a class="b1" href="${esc(orderAll)}">${ic.wa}${service ? 'Book a visit' : 'Order now'}</a>${service
     ? `<a class="b2" href="tel:+91${esc(d.whatsapp)}">${ic.call}Call</a>`
     : (items.length ? `<a class="b2" href="#menu">Prices${ic.arrow}</a>` : '')}</div></div>${heroPic}</section>`;
@@ -100,7 +102,7 @@ ${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : `<p class="tel
   const facts = service ? [
     d.years ? [`${d.years} yrs`, 'experience'] : null,
     d.areas.length && d.type !== 'rent' ? [`${d.areas.length} areas`, d.type === 'driver' ? 'I drive to' : 'home visits'] : (d.area ? [esc(town || d.area), 'based in'] : null),
-    EN ? null : ['తెలుగు', 'Telugu · Hindi · English'],
+    EN ? null : HI ? ['हिंदी', 'Hindi · Telugu · English'] : ['తెలుగు', 'Telugu · Hindi · English'],
   ].filter(Boolean) : [];
   const factsHtml = facts.length > 1 ? `<div class="facts">${facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>` : '';
 
@@ -112,29 +114,29 @@ ${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : `<p class="tel
   let best = live.filter((it) => it.best);
   const flagged = best.length > 0;
   if (!flagged) best = live.filter((it) => it.price).slice(0, 4);
-  const bestHtml = !service && best.length >= 2 ? `<section class="sec"><div class="sh"><h2>Best <em>sellers</em></h2>${L('<span class="te">ఎక్కువ అమ్ముడయ్యేవి</span>', '')}</div>
+  const bestHtml = !service && best.length >= 2 ? `<section class="sec"><div class="sh"><h2>Best <em>sellers</em></h2>${L('<span class="te">ఎక్కువ అమ్ముడయ్యేవి</span>', '', '<span class="te">सबसे ज़्यादा बिकने वाले</span>')}</div>
 <div class="cards">${best.slice(0, 6).map((it, k) => `<article class="card" style="background:${p.cards[k % 4]}">${flagged ? '<span class="tag">Best seller</span>' : ''}${pic(it, k)}<h3>${vg(it)}${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${price(it)}</span>${plusBtn(it)}</div></article>`).join('')}</div></section>` : '';
 
   // --- service: what I do
   const doTitle = { driver: ['Rides &', 'rates'], rent: ['What is', 'available'], electrician: ['What I', 'fix'], repair: ['What we', 'fix'], tailor: ['What I', 'stitch'], beauty: ['Our', 'services'], tutor: ['My', 'classes'] }[d.type] || ['What I', 'do'];
-  const svcHtml = service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>${doTitle[0]} <em>${doTitle[1]}</em></h2>${L(`<span class="te">${{ rent: 'అందుబాటులో', driver: 'రేట్లు' }[d.type] || 'నేను చేసే పనులు'}</span>`, '')}</div>
+  const svcHtml = service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>${doTitle[0]} <em>${doTitle[1]}</em></h2>${L(`<span class="te">${{ rent: 'అందుబాటులో', driver: 'రేట్లు' }[d.type] || 'నేను చేసే పనులు'}</span>`, '', `<span class="te">${{ rent: 'उपलब्ध', driver: 'रेट' }[d.type] || 'मेरे काम'}</span>`)}</div>
 <div class="grid">${items.map((it, k) => `<article class="svc${it.inStock ? '' : ' off'}" style="background:${p.cards[k % 4]}">${pic(it, k)}<h3>${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${it.inStock ? price(it) : (d.type === 'rent' ? 'Taken' : 'Not now')}</span>${it.inStock ? plusBtn(it) : ''}</div></article>`).join('')}</div>
-${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price after seeing the work. · పని చూసాక ఫైనల్ ధర.', 'Final price after seeing the work.')}</p>` : ''}</section>` : '';
+${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price after seeing the work. · పని చూసాక ఫైనల్ ధర.', 'Final price after seeing the work.', 'Final price after seeing the work. · काम देखकर फाइनल दाम।')}</p>` : ''}</section>` : '';
 
   // --- owner's story
-  const storyHtml = d.story ? `<section class="story"><span class="eyebrow">${L('OUR STORY · మా కథ', 'OUR STORY')}</span><div class="sq">${d.owner && d.cover ? `<img class="face" src="/${esc(d.owner)}" alt="" width="84" height="84">` : ''}<p>“${esc(d.story)}”</p></div></section>` : '';
+  const storyHtml = d.story ? `<section class="story"><span class="eyebrow">${L('OUR STORY · మా కథ', 'OUR STORY', 'OUR STORY · हमारी कहानी')}</span><div class="sq">${d.owner && d.cover ? `<img class="face" src="/${esc(d.owner)}" alt="" width="84" height="84">` : ''}<p>“${esc(d.story)}”</p></div></section>` : '';
 
   // --- work photos
-  const galHtml = d.gallery.length ? `<section class="sec"><div class="sh"><h2>${service ? 'My' : 'Our'} <em>work</em></h2>${EN ? '' : `<span class="te">${service ? 'నా పని' : 'మా shop'}</span>`}</div><div class="gal">${d.gallery.map((k) => `<img src="/${esc(k)}" alt="" loading="lazy" width="240" height="240">`).join('')}</div></section>` : '';
+  const galHtml = d.gallery.length ? `<section class="sec"><div class="sh"><h2>${service ? 'My' : 'Our'} <em>work</em></h2>${EN ? '' : `<span class="te">${HI ? (service ? 'मेरा काम' : 'हमारी दुकान') : (service ? 'నా పని' : 'మా shop')}</span>`}</div><div class="gal">${d.gallery.map((k) => `<img src="/${esc(k)}" alt="" loading="lazy" width="240" height="240">`).join('')}</div></section>` : '';
 
   // --- shop: full menu with search for big lists
   const groups = [];
   for (const it of items) { let g = groups.find((x) => x.key === (it.cat || '')); if (!g) groups.push((g = { key: it.cat || '', items: [] })); g.items.push(it); }
   const named = groups.filter((g) => g.key).length > 1;
   const many = items.length > 12;
-  const menuRows = groups.map((g, gi) => `<div class="grp" id="s-${gi}">${named && g.key ? `<h3 class="gh">${esc(g.key)}</h3>` : ''}${g.items.map((it) => `<div class="row${it.inStock ? '' : ' sold'}" data-n="${esc(it.name.toLowerCase())}"><span class="rn">${vg(it)}${esc(it.name)}${it.inStock ? '' : `<small>${L('అయిపోయింది · Sold out', 'Sold out')}</small>`}</span><span class="lead"></span><span class="rp">${price(it)}</span>${it.inStock ? plusBtn(it) : '<span class="add ghost"></span>'}</div>`).join('')}</div>`).join('');
-  const tools = many ? `<div class="tools"><input id="q" type="search" placeholder="${L('వెతుకు · Search', 'Search')} ${items.length} items" aria-label="Search items" autocomplete="off">${named ? `<nav class="chips" aria-label="Sections">${groups.map((g, gi) => (g.key ? `<a href="#s-${gi}">${esc(g.key)}</a>` : '')).join('')}</nav>` : ''}</div><p id="none" class="none" hidden>${L('ఏమీ దొరకలే · Nothing found', 'Nothing found')}</p>` : '';
-  const menuHtml = !service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>The <em>menu</em></h2>${L('<span class="te">ధరలు</span>', '')}</div>${tools}<div class="menu">${menuRows}</div></section>` : '';
+  const menuRows = groups.map((g, gi) => `<div class="grp" id="s-${gi}">${named && g.key ? `<h3 class="gh">${esc(g.key)}</h3>` : ''}${g.items.map((it) => `<div class="row${it.inStock ? '' : ' sold'}" data-n="${esc(it.name.toLowerCase())}"><span class="rn">${vg(it)}${esc(it.name)}${it.inStock ? '' : `<small>${L('అయిపోయింది · Sold out', 'Sold out', 'खत्म · Sold out')}</small>`}</span><span class="lead"></span><span class="rp">${price(it)}</span>${it.inStock ? plusBtn(it) : '<span class="add ghost"></span>'}</div>`).join('')}</div>`).join('');
+  const tools = many ? `<div class="tools"><input id="q" type="search" placeholder="${L('వెతుకు · Search', 'Search', 'खोजें · Search')} ${items.length} items" aria-label="Search items" autocomplete="off">${named ? `<nav class="chips" aria-label="Sections">${groups.map((g, gi) => (g.key ? `<a href="#s-${gi}">${esc(g.key)}</a>` : '')).join('')}</nav>` : ''}</div><p id="none" class="none" hidden>${L('ఏమీ దొరకలే · Nothing found', 'Nothing found', 'कुछ नहीं मिला · Nothing found')}</p>` : '';
+  const menuHtml = !service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>The <em>menu</em></h2>${L('<span class="te">ధరలు</span>', '', '<span class="te">दाम</span>')}</div>${tools}<div class="menu">${menuRows}</div></section>` : '';
 
   // --- how it works
   const steps = d.type === 'rent' ? [['Message or call', 'Ask about the place'], ['Come and see', 'Fix a time to visit'], ['Decide', 'Take your time']]
@@ -146,7 +148,7 @@ ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price aft
 
   // --- areas / visit card
   const areasHtml = service && (d.areas.length || d.area) ? `<section class="sec"><div class="sh"><h2>${d.type === 'rent' ? 'Where <em>it is</em>' : d.type === 'driver' ? 'Where I <em>go</em>' : 'Areas I <em>come to</em>'}</h2></div><div class="areas">${(d.areas.length ? d.areas : [d.area]).map((a, k) => `<span>${k === 0 ? ic.pin : ''}${esc(a)}</span>`).join('')}</div></section>` : '';
-  const timeHtml = service && d.hours ? `<section class="time"><b>${L('Timings · సమయం', 'Timings')}</b><span>${esc(d.hours)}</span></section>` : '';
+  const timeHtml = service && d.hours ? `<section class="time"><b>${L('Timings · సమయం', 'Timings', 'Timings · समय')}</b><span>${esc(d.hours)}</span></section>` : '';
   const visitHtml = !service && d.area ? `<section class="visit"><svg width="100%" height="140" viewBox="0 0 366 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="366" height="140" fill="${p.soft}"/><path d="M-10 36L380 64M-10 112L380 90M90-10L118 150M252-10L232 150" stroke="${p.cream}" stroke-width="14"/><path d="M-10 36L380 64" stroke="#fff" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/><circle cx="180" cy="72" r="22" fill="${p.hero}"/><path d="M180 56Q192 56 192 68Q192 78 180 92Q168 78 168 68Q168 56 180 56Z" fill="${p.cream}"/><circle cx="180" cy="68" r="5" fill="${p.hero}"/></svg><div class="vin"><b>${esc(d.area)}</b>${d.hours ? `<span>${esc(d.hours)}</span>` : ''}<a href="${esc(maps)}">Get directions${ic.arrow}</a></div></section>` : '';
 
   const foot = `<footer><div class="big">${esc(d.name)}</div>${d.nameAlt && !EN ? `<div class="te2">${esc(d.nameAlt)}</div>` : ''}${d.listed !== false && d.town ? `<a class="more" href="${esc(home)}town/${esc(d.town)}">More in ${esc(d.town.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))}${ic.arrow}</a>` : ''}<a class="made" href="${esc(home)}">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>`;
@@ -155,8 +157,29 @@ ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price aft
     ? `<nav class="bar" aria-label="Book"><div class="bin"><div class="bt"><small>${esc(T.en)}${town ? ` · ${esc(town)}` : ''}</small><b>${esc(d.name)}</b></div><a class="bc" href="tel:+91${esc(d.whatsapp)}" aria-label="Call">${ic.call}</a><a class="bs" href="${esc(orderAll)}">${ic.wa}Book</a></div></nav>`
     : `<nav class="bar" aria-label="Order"><div class="bin"><div class="bt"><small id="bn">Tap + to add items</small><b id="bt">Your order</b></div><a class="bc" href="tel:+91${esc(d.whatsapp)}" aria-label="Call">${ic.call}</a><a class="bs" id="send" href="${esc(orderAll)}">${ic.wa}Send</a></div></nav>`;
 
+  // --- read aloud: one script in the site's language, plus English for phones without that voice
+  const UW = {
+    te: { kg: 'కిలో', litre: 'లీటర్', piece: 'ఒక్కటి', plate: 'ప్లేట్', month: 'నెలకు', km: 'కిలోమీటర్‌కు', day: 'రోజుకు', hour: 'గంటకు', visit: 'ఒక్కసారికి', quintal: 'క్వింటాల్', dozen: 'డజన్', packet: 'ప్యాకెట్' },
+    hi: { kg: 'प्रति किलो', litre: 'प्रति लीटर', piece: 'एक का', plate: 'प्रति प्लेट', month: 'महीने का', km: 'प्रति किलोमीटर', day: 'प्रति दिन', hour: 'प्रति घंटा', visit: 'प्रति विज़िट', quintal: 'प्रति क्विंटल', dozen: 'प्रति दर्जन', packet: 'प्रति पैकेट' },
+    en: { kg: 'per kilo', litre: 'per litre', piece: 'each', plate: 'per plate', month: 'per month', km: 'per kilometre', day: 'per day', hour: 'per hour', visit: 'per visit', quintal: 'per quintal', dozen: 'per dozen', packet: 'per packet' },
+  };
+  const SCRIPT = { te: /[\u0C00-\u0C7F]/, hi: /[\u0900-\u097F]/, en: /[A-Za-z]/ };
+  const pickName = (n, lg) => { const parts = n.split('·').map((x) => x.trim()).filter(Boolean); return parts.find((x) => SCRIPT[lg].test(x)) || parts.find((x) => SCRIPT.en.test(x)) || parts[0] || n; };
+  const spoken = (lg) => {
+    const rs = { te: 'రూపాయలు', hi: 'रुपये', en: 'rupees' }[lg];
+    const from = { te: (p) => `${p} రూపాయల నుంచి`, hi: (p) => `${p} रुपये से शुरू`, en: (p) => `from ${p} rupees` }[lg];
+    const parts = [lg === 'en' ? d.name : (d.nameAlt && SCRIPT[lg].test(d.nameAlt) ? d.nameAlt : d.name)];
+    if (offerOn) parts.push(d.offer.text);
+    parts.push(OS.label || '');
+    for (const it of items.filter((x) => x.inStock).slice(0, 30)) {
+      const nm = pickName(it.name, lg);
+      parts.push(!it.price ? nm : it.unit === 'from' ? `${nm}, ${from(it.price)}` : `${nm}, ${it.price} ${rs} ${UW[lg][it.unit] || ''}`);
+    }
+    return parts.filter(Boolean).join('. ');
+  };
+  const SAY = JSON.stringify({ lang: EN ? 'en' : HI ? 'hi' : 'te', text: spoken(EN ? 'en' : HI ? 'hi' : 'te'), en: spoken('en') }).replace(/</g, '\\u003c');
   const cart = JSON.stringify(items.map((it) => ({ n: it.name, p: Number(it.price) || 0, u: it.unit }))).replace(/</g, '\\u003c');
-  const script = preview || !nonce ? '' : `<script type="application/json" id="cart">${cart}</script><script nonce="${nonce}">
+  const script = preview || !nonce ? '' : `<script type="application/json" id="cart">${cart}</script><script type="application/json" id="say-data">${SAY}</script><script nonce="${nonce}">
 (()=>{const I=JSON.parse(document.getElementById('cart').textContent),W=${JSON.stringify(d.whatsapp)},H=${JSON.stringify(hello)},S=${service};
 const q={},U={kg:'kg',piece:'pc',packet:'pkt',litre:'L',dozen:'dozen'};
 const bn=document.getElementById('bn'),bt=document.getElementById('bt'),send=document.getElementById('send');
@@ -168,9 +191,14 @@ if(!S)document.addEventListener('click',e=>{const a=e.target.closest('[data-add]
 if(!S&&bn)document.querySelector('.bt').addEventListener('click',()=>{for(const k in q)delete q[k];paint()});
 const s=document.getElementById('q');if(s){const none=document.getElementById('none');s.addEventListener('input',()=>{const v=s.value.trim().toLowerCase();let n=0;document.querySelectorAll('.menu .row').forEach(r=>{const ok=!v||r.dataset.n.includes(v);r.hidden=!ok;if(ok)n++});document.querySelectorAll('.grp').forEach(g=>{g.hidden=!g.querySelector('.row:not([hidden])')});none.hidden=n>0})}
 const cu=document.getElementById('copyupi');if(cu)cu.addEventListener('click',()=>{const v=document.getElementById('upiid').textContent;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{cu.textContent='Copied'},()=>{cu.textContent='Hold to copy'})});
+const sb=document.getElementById('say');if(sb&&'speechSynthesis' in window){sb.hidden=false;const D=JSON.parse(document.getElementById('say-data').textContent);
+sb.addEventListener('click',()=>{const ss=speechSynthesis;if(ss.speaking){ss.cancel();sb.classList.remove('on');return}
+const vs=ss.getVoices(),f=l=>vs.find(v=>v.lang.replace('_','-').toLowerCase().startsWith(l));let v=f(D.lang+'-in')||f(D.lang),t=D.text;if(!v&&D.lang!=='en'){v=f('en-in')||f('en');t=D.en}
+const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang=D.lang+'-IN';u.rate=.95;u.onend=u.onerror=()=>sb.classList.remove('on');sb.classList.add('on');ss.speak(u)});
+speechSynthesis.getVoices()}
 paint()})()</script>`;
 
-  return `<!doctype html><html lang="${EN ? 'en' : 'te'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  return `<!doctype html><html lang="${EN ? 'en' : HI ? 'hi' : 'te'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title><meta name="description" content="${esc([d.tagline || d.about, T.en, d.area].filter(Boolean).join(' · '))}">
 <meta name="theme-color" content="${p.cream}"><meta property="og:title" content="${esc(title)}">${d.cover && origin ? `<meta property="og:image" content="${esc(origin + '/' + d.cover)}">` : ''}
 ${FONT}<style>
@@ -187,6 +215,7 @@ em{font-style:italic;font-weight:500}
 .top{height:64px;padding:0 12px 0 18px;display:flex;align-items:center;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none}.mk{width:40px;height:40px;border-radius:20px;background:var(--hero);color:var(--cream);display:flex;align-items:center;justify-content:center;font:700 19px Fraunces,'Tiro Telugu',serif}
 .logo b{display:block;font:700 18px/1.1 Fraunces,'Tiro Telugu',serif}.logo small{font-size:12px;color:var(--mut)}
+.say.on{background:var(--hero);color:#fff;border-color:var(--hero)}
 .ib{width:44px;height:44px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:center}
 .hero{margin:4px 12px 0;background:var(--hero);color:var(--cream);border-radius:36px;overflow:hidden;position:relative}
 .hero:before{content:"";position:absolute;right:-140px;bottom:-140px;width:420px;height:420px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.1),0 0 0 50px rgba(255,255,255,.03),0 0 0 52px rgba(255,255,255,.1),0 0 0 100px rgba(255,255,255,.02),0 0 0 102px rgba(255,255,255,.08)}
@@ -194,7 +223,7 @@ em{font-style:italic;font-weight:500}
 .eyebrow{font-size:13px;letter-spacing:.15em;font-weight:600;color:var(--acc)}
 .badge{align-self:flex-start;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:16px;font-size:14px;font-weight:600}
 h1{margin:0;font-size:46px;line-height:1;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}h1 em{color:var(--acc)}
-.tel{margin:0;font:400 21px/1.4 'Tiro Telugu',serif}.tel.en{font:400 19px/1.45 'Anek Telugu',sans-serif;opacity:.9}
+.tel{margin:0;font:400 21px/1.4 'Tiro Telugu',serif}.tel.hi{font:500 21px/1.45 'Noto Sans Devanagari',system-ui,sans-serif}.tel.en{font:400 19px/1.45 'Anek Telugu',sans-serif;opacity:.9}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .cta a{height:52px;padding:0 20px;border-radius:26px;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;text-decoration:none}
 .b1{background:var(--cream);color:var(--hero)}.b2{border:1.5px solid rgba(255,255,255,.55);color:var(--cream)}
@@ -278,7 +307,7 @@ footer{padding:44px 18px 0;text-align:center}.more{margin:18px auto 0;display:in
 @media (min-width:700px){main{padding-top:20px}.hero{margin:4px 0 0}}
 </style></head><body><main>
 ${strip}
-<header class="top"><a class="logo" href="#"><span class="mk">${esc((d.name.trim()[0] || '·').toUpperCase())}</span><span><b>${esc(d.name)}</b><small>${esc(T.en)}${town ? ` · ${esc(town)}` : ''}</small></span></a></header>
+<header class="top"><a class="logo" href="#"><span class="mk">${esc((d.name.trim()[0] || '·').toUpperCase())}</span><span><b>${esc(d.name)}</b><small>${esc(T.en)}${town ? ` · ${esc(town)}` : ''}</small></span></a><button class="ib say" id="say" type="button" hidden aria-label="${L('చదివి వినిపించు · Read aloud', 'Read this page aloud', 'पढ़कर सुनाएँ · Read aloud')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button></header>
 ${offerHtml}${hero}${status}${delHtml}${factsHtml}${bestHtml}${svcHtml}${galHtml}${storyHtml}${menuHtml}${howHtml}${areasHtml}${timeHtml}${payHtml}${visitHtml}
 ${foot}
 </main>${bar}${script}</body></html>`;

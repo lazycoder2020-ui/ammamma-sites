@@ -132,7 +132,7 @@
         h('div', { style: 'display:flex;gap:8px;align-items:center' }, h('button', { class: 'lang', type: 'button', 'aria-label': 'Change language', on: { click: () => { setLang(!EN); editScreen(); } } }, EN ? 'తెలుగు' : 'English'),
           h('a', { class: 'ghost', href: '/s/' + slug, target: '_blank', rel: 'noopener', text: 'Site చూడు · View site' }), h('a', { class: 'ghost', href: '/s/' + slug + '/status', target: '_blank', rel: 'noopener', text: 'Status photo' }))),
       h('div', {}, h('label', { text: 'Website భాష · Website language' }), h('div', { class: 'seg', role: 'radiogroup' },
-        ...[['te', 'తెలుగు + English'], ['en', 'English only']].map(([v, l]) => h('button', { type: 'button', role: 'radio', class: (data.lang || 'te') === v ? 'on' : '', 'aria-checked': String((data.lang || 'te') === v), on: { click: () => { data.lang = v; dirty(); editScreen(); } } }, l)))),
+        ...[['te', 'తెలుగు + English'], ['hi', 'हिंदी + English'], ['en', 'English only']].map(([v, l]) => h('button', { type: 'button', role: 'radio', class: (data.lang || 'te') === v ? 'on' : '', 'aria-checked': String((data.lang || 'te') === v), on: { click: () => { data.lang = v; dirty(); editScreen(); } } }, l)))),
       (() => {
         data.offer = { text: '', until: '', ...(data.offer || {}) };
         const off = h('input', { maxlength: 60, placeholder: 'Sankranti offer: 10% off', 'aria-label': 'Offer' }); off.value = data.offer.text;
