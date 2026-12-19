@@ -7,17 +7,22 @@ export const TYPES = {
   food: { te: 'పచ్చళ్ళు, food', en: 'Pickles & food', kind: 'shop' },
   mobile: { te: 'మొబైల్ shop', en: 'Mobile shop', kind: 'shop' },
   clothes: { te: 'బట్టల shop', en: 'Clothes shop', kind: 'shop' },
+  farmer: { te: 'రైతు', en: 'Farmer', kind: 'shop' },
+  hotel: { te: 'హోటల్, tiffin', en: 'Hotel & tiffin', kind: 'shop' },
+  milk: { te: 'పాలు, dairy', en: 'Milk & dairy', kind: 'shop' },
   other: { te: 'ఇంకేదైనా shop', en: 'Shop', kind: 'shop' },
   electrician: { te: 'ఎలక్ట్రీషియన్', en: 'Electrician', kind: 'service' },
   tailor: { te: 'టైలర్', en: 'Tailor', kind: 'service' },
   beauty: { te: 'బ్యూటీ parlour', en: 'Beauty parlour', kind: 'service' },
   tutor: { te: 'ట్యూషన్', en: 'Tuition', kind: 'service' },
   repair: { te: 'రిపేర్', en: 'Repairs', kind: 'service' },
+  driver: { te: 'డ్రైవర్, hire', en: 'Driver & hire', kind: 'service' },
+  rent: { te: 'అద్దె, అమ్మకం', en: 'Rent & sale', kind: 'service' },
   service: { te: 'ఇంకేదైనా సేవ', en: 'Service', kind: 'service' },
 };
 
 export const UNITS = {
-  kg: 'కిలో · kg', piece: 'ఒక్కటి · piece', packet: 'ప్యాకెట్ · packet', litre: 'లీటర్ · litre', dozen: 'డజన్ · dozen',
+  kg: 'కిలో · kg', piece: 'ఒక్కటి · piece', packet: 'ప్యాకెట్ · packet', litre: 'లీటర్ · litre', dozen: 'డజన్ · dozen', quintal: 'క్వింటాల్ · quintal', plate: 'ప్లేట్ · plate', km: 'కి.మీ · per km', day: 'రోజుకు · per day', total: 'మొత్తం · total',
   from: 'నుంచి · from', visit: 'ఒక్కసారికి · per visit', hour: 'గంటకు · per hour', month: 'నెలకు · per month', none: '',
 };
 
@@ -58,6 +63,7 @@ export function validate(input) {
     photo: PHOTO_KEY.test(it?.photo || '') ? it.photo : '',
     cat: clean(it?.cat, 30),
     best: it?.best === true,
+    veg: ['veg', 'nonveg'].includes(it?.veg) ? it.veg : '',
   })).filter((it) => it.name.length > 0);
   const areas = (Array.isArray(d.areas) ? d.areas : []).map((a) => clean(a, 30)).filter(Boolean).slice(0, 12);
   const gallery = (Array.isArray(d.gallery) ? d.gallery : []).filter((k) => PHOTO_KEY.test(k || '')).slice(0, 8);

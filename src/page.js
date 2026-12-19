@@ -16,7 +16,7 @@ const ic = {
   pin: I('<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', 16),
 };
 const waLink = (num, text) => `https://wa.me/91${num}?text=${encodeURIComponent(text)}`;
-const UNIT_EN = { kg: 'kg', piece: 'piece', packet: 'packet', litre: 'litre', dozen: 'dozen', visit: 'visit', hour: 'hour', month: 'month' };
+const UNIT_EN = { kg: 'kg', piece: 'piece', packet: 'packet', litre: 'litre', dozen: 'dozen', visit: 'visit', hour: 'hour', month: 'month', quintal: 'quintal', plate: 'plate', km: 'km', day: 'day' };
 
 function price(it) {
   if (!it.price) return '';
@@ -99,11 +99,12 @@ ${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : `<p class="tel
   // --- service: quick facts
   const facts = service ? [
     d.years ? [`${d.years} yrs`, 'experience'] : null,
-    d.areas.length ? [`${d.areas.length} areas`, 'home visits'] : (d.area ? [esc(town || d.area), 'based in'] : null),
+    d.areas.length && d.type !== 'rent' ? [`${d.areas.length} areas`, d.type === 'driver' ? 'I drive to' : 'home visits'] : (d.area ? [esc(town || d.area), 'based in'] : null),
     EN ? null : ['తెలుగు', 'Telugu · Hindi · English'],
   ].filter(Boolean) : [];
   const factsHtml = facts.length > 1 ? `<div class="facts">${facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>` : '';
 
+  const vg = (it) => (it.veg ? `<span class="vg ${it.veg}" role="img" aria-label="${it.veg === 'veg' ? 'Veg' : 'Non-veg'}"></span>` : '');
   const plusBtn = (it) => `<a class="add" data-add="${it.i}" href="${esc(waLink(d.whatsapp, `${hello}${service ? 'I want to book' : 'I want'}: ${it.name}`))}" aria-label="${service ? 'Book' : 'Add'} ${esc(it.name)}">${ic.plus}</a>`;
   const pic = (it, k) => it.photo ? `<img class="ph" src="/${esc(it.photo)}" alt="" loading="lazy" width="200" height="200">` : `<div class="art">${itemArt(d.type, k, p)}</div>`;
 
@@ -112,12 +113,12 @@ ${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : `<p class="tel
   const flagged = best.length > 0;
   if (!flagged) best = live.filter((it) => it.price).slice(0, 4);
   const bestHtml = !service && best.length >= 2 ? `<section class="sec"><div class="sh"><h2>Best <em>sellers</em></h2>${L('<span class="te">ఎక్కువ అమ్ముడయ్యేవి</span>', '')}</div>
-<div class="cards">${best.slice(0, 6).map((it, k) => `<article class="card" style="background:${p.cards[k % 4]}">${flagged ? '<span class="tag">Best seller</span>' : ''}${pic(it, k)}<h3>${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${price(it)}</span>${plusBtn(it)}</div></article>`).join('')}</div></section>` : '';
+<div class="cards">${best.slice(0, 6).map((it, k) => `<article class="card" style="background:${p.cards[k % 4]}">${flagged ? '<span class="tag">Best seller</span>' : ''}${pic(it, k)}<h3>${vg(it)}${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${price(it)}</span>${plusBtn(it)}</div></article>`).join('')}</div></section>` : '';
 
   // --- service: what I do
-  const doTitle = { electrician: ['What I', 'fix'], repair: ['What we', 'fix'], tailor: ['What I', 'stitch'], beauty: ['Our', 'services'], tutor: ['My', 'classes'] }[d.type] || ['What I', 'do'];
-  const svcHtml = service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>${doTitle[0]} <em>${doTitle[1]}</em></h2>${L('<span class="te">నేను చేసే పనులు</span>', '')}</div>
-<div class="grid">${items.map((it, k) => `<article class="svc${it.inStock ? '' : ' off'}" style="background:${p.cards[k % 4]}">${pic(it, k)}<h3>${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${it.inStock ? price(it) : 'Not now'}</span>${it.inStock ? plusBtn(it) : ''}</div></article>`).join('')}</div>
+  const doTitle = { driver: ['Rides &', 'rates'], rent: ['What is', 'available'], electrician: ['What I', 'fix'], repair: ['What we', 'fix'], tailor: ['What I', 'stitch'], beauty: ['Our', 'services'], tutor: ['My', 'classes'] }[d.type] || ['What I', 'do'];
+  const svcHtml = service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>${doTitle[0]} <em>${doTitle[1]}</em></h2>${L(`<span class="te">${{ rent: 'అందుబాటులో', driver: 'రేట్లు' }[d.type] || 'నేను చేసే పనులు'}</span>`, '')}</div>
+<div class="grid">${items.map((it, k) => `<article class="svc${it.inStock ? '' : ' off'}" style="background:${p.cards[k % 4]}">${pic(it, k)}<h3>${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${it.inStock ? price(it) : (d.type === 'rent' ? 'Taken' : 'Not now')}</span>${it.inStock ? plusBtn(it) : ''}</div></article>`).join('')}</div>
 ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price after seeing the work. · పని చూసాక ఫైనల్ ధర.', 'Final price after seeing the work.')}</p>` : ''}</section>` : '';
 
   // --- owner's story
@@ -131,18 +132,20 @@ ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price aft
   for (const it of items) { let g = groups.find((x) => x.key === (it.cat || '')); if (!g) groups.push((g = { key: it.cat || '', items: [] })); g.items.push(it); }
   const named = groups.filter((g) => g.key).length > 1;
   const many = items.length > 12;
-  const menuRows = groups.map((g, gi) => `<div class="grp" id="s-${gi}">${named && g.key ? `<h3 class="gh">${esc(g.key)}</h3>` : ''}${g.items.map((it) => `<div class="row${it.inStock ? '' : ' sold'}" data-n="${esc(it.name.toLowerCase())}"><span class="rn">${esc(it.name)}${it.inStock ? '' : `<small>${L('అయిపోయింది · Sold out', 'Sold out')}</small>`}</span><span class="lead"></span><span class="rp">${price(it)}</span>${it.inStock ? plusBtn(it) : '<span class="add ghost"></span>'}</div>`).join('')}</div>`).join('');
+  const menuRows = groups.map((g, gi) => `<div class="grp" id="s-${gi}">${named && g.key ? `<h3 class="gh">${esc(g.key)}</h3>` : ''}${g.items.map((it) => `<div class="row${it.inStock ? '' : ' sold'}" data-n="${esc(it.name.toLowerCase())}"><span class="rn">${vg(it)}${esc(it.name)}${it.inStock ? '' : `<small>${L('అయిపోయింది · Sold out', 'Sold out')}</small>`}</span><span class="lead"></span><span class="rp">${price(it)}</span>${it.inStock ? plusBtn(it) : '<span class="add ghost"></span>'}</div>`).join('')}</div>`).join('');
   const tools = many ? `<div class="tools"><input id="q" type="search" placeholder="${L('వెతుకు · Search', 'Search')} ${items.length} items" aria-label="Search items" autocomplete="off">${named ? `<nav class="chips" aria-label="Sections">${groups.map((g, gi) => (g.key ? `<a href="#s-${gi}">${esc(g.key)}</a>` : '')).join('')}</nav>` : ''}</div><p id="none" class="none" hidden>${L('ఏమీ దొరకలే · Nothing found', 'Nothing found')}</p>` : '';
   const menuHtml = !service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>The <em>menu</em></h2>${L('<span class="te">ధరలు</span>', '')}</div>${tools}<div class="menu">${menuRows}</div></section>` : '';
 
   // --- how it works
-  const steps = service
+  const steps = d.type === 'rent' ? [['Message or call', 'Ask about the place'], ['Come and see', 'Fix a time to visit'], ['Decide', 'Take your time']]
+    : d.type === 'driver' ? [['Call or message', 'Tell me where and when'], ['I pick you up', 'At your door'], ['Pay at the end', 'Cash or UPI']]
+    : service
     ? [['Message or call', 'Tell what you need, send a photo'], ['Fix a time', 'Today, or a day that suits you'], ['Done', 'Pay by cash or UPI']]
     : [['Pick', 'Tap + on what you want'], ['Send', 'Your list opens in WhatsApp'], ['Collect', del.home ? (del.pickup !== false ? 'Pick up, or get it delivered' : 'We deliver to your home') : 'Pick up from the shop']];
   const howHtml = `<section class="how"><h2>How it <em>works</em></h2>${steps.map(([a, b], k) => `<div class="step"><span class="n">${k + 1}</span><div><b>${a}</b><span>${b}</span></div></div>`).join('')}</section>`;
 
   // --- areas / visit card
-  const areasHtml = service && (d.areas.length || d.area) ? `<section class="sec"><div class="sh"><h2>Areas I <em>come to</em></h2></div><div class="areas">${(d.areas.length ? d.areas : [d.area]).map((a, k) => `<span>${k === 0 ? ic.pin : ''}${esc(a)}</span>`).join('')}</div></section>` : '';
+  const areasHtml = service && (d.areas.length || d.area) ? `<section class="sec"><div class="sh"><h2>${d.type === 'rent' ? 'Where <em>it is</em>' : d.type === 'driver' ? 'Where I <em>go</em>' : 'Areas I <em>come to</em>'}</h2></div><div class="areas">${(d.areas.length ? d.areas : [d.area]).map((a, k) => `<span>${k === 0 ? ic.pin : ''}${esc(a)}</span>`).join('')}</div></section>` : '';
   const timeHtml = service && d.hours ? `<section class="time"><b>${L('Timings · సమయం', 'Timings')}</b><span>${esc(d.hours)}</span></section>` : '';
   const visitHtml = !service && d.area ? `<section class="visit"><svg width="100%" height="140" viewBox="0 0 366 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="366" height="140" fill="${p.soft}"/><path d="M-10 36L380 64M-10 112L380 90M90-10L118 150M252-10L232 150" stroke="${p.cream}" stroke-width="14"/><path d="M-10 36L380 64" stroke="#fff" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/><circle cx="180" cy="72" r="22" fill="${p.hero}"/><path d="M180 56Q192 56 192 68Q192 78 180 92Q168 78 168 68Q168 56 180 56Z" fill="${p.cream}"/><circle cx="180" cy="68" r="5" fill="${p.hero}"/></svg><div class="vin"><b>${esc(d.area)}</b>${d.hours ? `<span>${esc(d.hours)}</span>` : ''}<a href="${esc(maps)}">Get directions${ic.arrow}</a></div></section>` : '';
 
@@ -270,6 +273,7 @@ footer{padding:44px 18px 0;text-align:center}
 .upi{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:16px;padding:6px 6px 6px 14px}.upi code{flex:1;font:600 16px ui-monospace,monospace;overflow-wrap:anywhere}
 .cp2{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--ink);color:var(--cream);font:inherit;font-weight:600}
 .paybtn{min-height:52px;border-radius:26px;background:var(--hero);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;font-size:16px}
+.vg{display:inline-block;width:14px;height:14px;border:2px solid #2E8B57;border-radius:3px;margin-right:7px;position:relative;top:1px;vertical-align:baseline}.vg:after{content:"";position:absolute;inset:2px;border-radius:50%;background:#2E8B57}.vg.nonveg{border-color:#B4472B}.vg.nonveg:after{background:#B4472B;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
 @media (prefers-reduced-motion:reduce){.mq{animation:none}html{scroll-behavior:auto}}
 @media (min-width:700px){main{padding-top:20px}.hero{margin:4px 0 0}}
 </style></head><body><main>

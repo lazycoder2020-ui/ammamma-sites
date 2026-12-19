@@ -9,6 +9,11 @@ export const PALETTES = {
   kirana: { hero: '#1F5E3B', accent: '#F2B33D', ink: '#1B231D', cream: '#F7F4EA', soft: '#E6EEDC', cards: ['#E6EEDC', '#FBEFC7', '#F3E2C6', '#E2ECF4'] },
   mobile: { hero: '#2B2370', accent: '#7CF0C2', ink: '#151527', cream: '#F5F4FA', soft: '#E4E2F6', cards: ['#E4E2F6', '#DDF6EC', '#E2ECF8', '#F6E6F0'] },
   clothes: { hero: '#6B1F4A', accent: '#F4B6C2', ink: '#24141C', cream: '#FBF4F2', soft: '#F6E1E6', cards: ['#F6E1E6', '#F3E8D6', '#E6E3F3', '#E1EEE8'] },
+  farmer: { hero: '#3E6B2A', accent: '#F2B33D', ink: '#1C2414', cream: '#F7F4E8', soft: '#E5EDD6', cards: ['#E5EDD6', '#FBEFC7', '#F3E2C6', '#E2ECF4'] },
+  hotel: { hero: '#8C3B1A', accent: '#F7C948', ink: '#241812', cream: '#FBF4EA', soft: '#F5E3D2', cards: ['#F5E3D2', '#FBEFC7', '#E2E9CF', '#F6E1E6'] },
+  milk: { hero: '#2F6EA8', accent: '#FFE08A', ink: '#14202E', cream: '#F6F8FB', soft: '#DFEAF6', cards: ['#DFEAF6', '#FFF4CC', '#E6F2E6', '#F6E6EE'] },
+  driver: { hero: '#1F2937', accent: '#FACC15', ink: '#111827', cream: '#F7F6F2', soft: '#ECEAE3', cards: ['#FEF3C7', '#E5E7EB', '#DCFCE7', '#E0E7FF'] },
+  rent: { hero: '#6B4E2E', accent: '#F2B33D', ink: '#21180F', cream: '#FAF6EF', soft: '#EFE4D3', cards: ['#EFE4D3', '#E2ECF4', '#E5EDD6', '#FBEFC7'] },
   other: { hero: '#155E63', accent: '#F2B33D', ink: '#142225', cream: '#F5F5EF', soft: '#DFEDEC', cards: ['#DFEDEC', '#FBEFC7', '#F3E2C6', '#E4E2F6'] },
   electrician: { hero: '#1F3A8A', accent: '#FFC93C', ink: '#141B2D', cream: '#F7F4EC', soft: '#DCE6FA', cards: ['#E3ECFF', '#E2F4EA', '#FFF1C7', '#FDE4DC'] },
   tailor: { hero: '#2B2F77', accent: '#F2B33D', ink: '#17182E', cream: '#F7F5EF', soft: '#E1E2F4', cards: ['#E1E2F4', '#FBEFC7', '#F6E1E6', '#E2EEE6'] },
@@ -23,6 +28,11 @@ export const DEFAULT_LINE = {
   kirana: ['Everything for home.', 'Right here.'],
   mobile: ['Phones & accessories.', 'Sorted.'],
   clothes: ['Clothes you will love.', 'Come see.'],
+  farmer: ['Fresh from my farm.', 'To your home.'],
+  hotel: ['Hot and fresh.', 'Every day.'],
+  milk: ['Fresh milk.', 'Every morning.'],
+  driver: ['Need a ride?', 'Just call.'],
+  rent: ['Looking for a place?', 'Come and see.'],
   other: ['Good things.', 'Fair prices.'],
   electrician: ['Power cut? Fan stopped?', "I'll fix it."],
   tailor: ['Stitched to fit.', 'Perfectly.'],
@@ -93,6 +103,23 @@ const driver = (w = 120, rot = 0) => svg(w, Math.round(w * .25), '0 0 120 30', `
 const cal = (w = 100, acc = '#F2B33D') => svg(w, w, '0 0 100 100', `<rect x="6" y="14" width="88" height="80" rx="10" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="6" y="14" width="88" height="22" rx="10" fill="${acc}" stroke="${INK}" stroke-width="3"/><path d="M28 6V22M72 6V22" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M34 64L46 76L68 52" stroke="#2E8B57" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, 'Calendar');
 const star = (w = 40, col = '#F2B33D') => svg(w, w, '0 0 40 40', `<path d="M20 3L25 15L38 16L28 25L31 38L20 31L9 38L12 25L2 16L15 15Z" fill="${col}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`);
 
+const turmeric = (w = 120, rot = 0) => svg(w, Math.round(w * .6), '0 0 120 72', `<g fill="#D98E1F" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M10 44Q14 26 36 30Q52 20 64 34Q84 24 98 38Q116 40 110 54Q100 66 80 58Q64 70 46 58Q24 66 12 56Z"/><path d="M36 30Q30 10 42 6Q52 12 46 30"/><path d="M84 32Q90 14 102 18Q104 30 94 38"/></g><path d="M30 46Q44 42 56 48M70 46Q82 42 94 48" stroke="${INK}" stroke-width="1.5" opacity=".4" fill="none"/>`, 'Turmeric', rot);
+const basket = (w = 140) => svg(w, Math.round(w * .8), '0 0 140 112', `<circle cx="42" cy="40" r="20" fill="#C9302C" stroke="${INK}" stroke-width="2.5"/><path d="M42 20Q46 12 54 12" stroke="#2F6B3A" stroke-width="4" fill="none"/><ellipse cx="88" cy="38" rx="26" ry="16" fill="#7E3F8F" stroke="${INK}" stroke-width="2.5" transform="rotate(-20 88 38)"/><path d="M106 26Q116 18 122 22" stroke="#2F6B3A" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M60 28Q66 8 76 4Q72 22 64 32" fill="#4E9A3A" stroke="${INK}" stroke-width="2"/><path d="M10 52H130L118 106H22Z" fill="#C08A3E" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M16 70H124M20 88H120M46 52L40 106M70 52V106M94 52L100 106" stroke="${INK}" stroke-width="2" opacity=".45"/>`, 'Vegetable basket');
+const sprout = (w = 60) => svg(w, w, '0 0 60 60', `<path d="M30 56V26" stroke="#2F6B3A" stroke-width="4" stroke-linecap="round"/><path d="M30 30Q10 30 8 12Q28 10 30 30Z" fill="#4E9A3A" stroke="${INK}" stroke-width="2"/><path d="M30 26Q48 24 52 6Q32 6 30 26Z" fill="#6DBA4F" stroke="${INK}" stroke-width="2"/><path d="M14 56H46" stroke="#8A6A3A" stroke-width="5" stroke-linecap="round"/>`);
+const sun = (w = 70, col = '#F2B33D') => svg(w, w, '0 0 70 70', `<circle cx="35" cy="35" r="14" fill="${col}" stroke="${INK}" stroke-width="2.5"/>${Array.from({ length: 8 }, (_, i) => `<path d="M35 6V14" stroke="${col}" stroke-width="5" stroke-linecap="round" transform="rotate(${i * 45} 35 35)"/>`).join('')}`);
+const tiffin = (w = 110) => svg(w, Math.round(w * 1.5), '0 0 110 165', `<path d="M30 30Q30 4 55 4Q80 4 80 30" stroke="${INK}" stroke-width="5" fill="none"/><path d="M22 30H88" stroke="${INK}" stroke-width="5"/>${[34, 74, 114].map((y) => `<rect x="14" y="${y}" width="82" height="38" rx="8" fill="#D7DEE6" stroke="${INK}" stroke-width="3"/><path d="M18 ${y + 12}H92" stroke="#fff" stroke-width="3" opacity=".7"/>`).join('')}<path d="M10 40V146M100 40V146" stroke="${INK}" stroke-width="4"/>`, 'Tiffin box');
+const plate = (w = 140) => svg(w, Math.round(w * .55), '0 0 140 78', `<ellipse cx="70" cy="44" rx="66" ry="30" fill="#D7DEE6" stroke="${INK}" stroke-width="3"/><ellipse cx="70" cy="42" rx="52" ry="22" fill="#2F6B3A" opacity=".85"/><ellipse cx="48" cy="38" rx="16" ry="9" fill="#FFF8EA" stroke="${INK}" stroke-width="2"/><ellipse cx="72" cy="34" rx="16" ry="9" fill="#FFF8EA" stroke="${INK}" stroke-width="2"/><circle cx="96" cy="44" r="10" fill="#E39A1C" stroke="${INK}" stroke-width="2"/><circle cx="60" cy="52" r="8" fill="#C9302C" stroke="${INK}" stroke-width="2"/>`, 'Idli plate');
+const chai = (w = 60) => svg(w, Math.round(w * 1.4), '0 0 60 84', `<path d="M20 14Q16 6 22 2M32 14Q28 6 34 2" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".6"/><path d="M8 20H52L46 80H14Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round" opacity=".9"/><path d="M11 34H49L45 78H15Z" fill="#B87333"/>`);
+const can = (w = 100, col = '#C4CAD6') => svg(w, Math.round(w * 1.4), '0 0 100 140', `<rect x="30" y="4" width="40" height="14" rx="4" fill="${col}" stroke="${INK}" stroke-width="3"/><path d="M34 18H66L82 44V128Q82 136 74 136H26Q18 136 18 128V44Z" fill="${col}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M18 60H82M18 110H82" stroke="${INK}" stroke-width="2.5"/><path d="M28 70V100" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/><path d="M8 40Q-2 60 18 66M92 40Q102 60 82 66" stroke="${INK}" stroke-width="3" fill="none"/>`, 'Milk can');
+const glass = (w = 56) => svg(w, Math.round(w * 1.5), '0 0 56 84', `<path d="M6 4H50L44 80H12Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M8 22Q28 28 48 22L44 78H12Z" fill="#FFFDF6"/><path d="M14 30V70" stroke="#DFEAF6" stroke-width="4" stroke-linecap="round"/>`);
+const bottle = (w = 50, col = '#FFE08A') => svg(w, Math.round(w * 2.4), '0 0 50 120', `<rect x="16" y="2" width="18" height="12" rx="3" fill="#2F6EA8" stroke="${INK}" stroke-width="2.5"/><path d="M18 14V30Q4 40 4 56V110Q4 118 12 118H38Q46 118 46 110V56Q46 40 32 30V14Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><rect x="10" y="64" width="30" height="26" rx="4" fill="${col}" stroke="${INK}" stroke-width="2"/>`);
+const auto = (w = 170, col = '#FACC15') => svg(w, Math.round(w * .75), '0 0 170 128', `<path d="M30 30Q34 10 60 10H120Q150 10 154 40L160 96H20L22 50Q24 38 30 30Z" fill="${col}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M30 30Q34 10 60 10H120Q150 10 154 40" fill="#1F2937" stroke="${INK}" stroke-width="3"/><path d="M60 40H120V78H60Z" fill="#DCE6FA" stroke="${INK}" stroke-width="2.5"/><path d="M26 54H52V90H26Z" fill="#DCE6FA" stroke="${INK}" stroke-width="2.5"/><path d="M20 96H160" stroke="${INK}" stroke-width="3"/><circle cx="40" cy="104" r="16" fill="#1F2937" stroke="${INK}" stroke-width="3"/><circle cx="40" cy="104" r="6" fill="#9AA3B5"/><circle cx="138" cy="104" r="16" fill="#1F2937" stroke="${INK}" stroke-width="3"/><circle cx="138" cy="104" r="6" fill="#9AA3B5"/><circle cx="156" cy="60" r="5" fill="#fff" stroke="${INK}" stroke-width="2"/>`, 'Auto rickshaw');
+const car = (w = 140, col = '#E85D4A') => svg(w, Math.round(w * .5), '0 0 140 70', `<path d="M10 44Q10 30 26 28L40 12Q46 6 56 6H88Q98 6 104 14L116 28Q132 30 132 44V52H10Z" fill="${col}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M46 14H66V28H36ZM74 14H94L104 28H74Z" fill="#DCE6FA" stroke="${INK}" stroke-width="2"/><circle cx="36" cy="54" r="12" fill="#1F2937" stroke="${INK}" stroke-width="3"/><circle cx="106" cy="54" r="12" fill="#1F2937" stroke="${INK}" stroke-width="3"/>`, 'Car');
+const tractor = (w = 140, col = '#2E8B57') => svg(w, Math.round(w * .8), '0 0 140 112', `<path d="M20 60H90V30H118V76H20Z" fill="${col}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M94 34H114V56H94Z" fill="#DCE6FA" stroke="${INK}" stroke-width="2"/><path d="M40 60V40" stroke="${INK}" stroke-width="5"/><circle cx="104" cy="84" r="24" fill="#1F2937" stroke="${INK}" stroke-width="3"/><circle cx="104" cy="84" r="9" fill="#FACC15"/><circle cx="34" cy="92" r="16" fill="#1F2937" stroke="${INK}" stroke-width="3"/><circle cx="34" cy="92" r="6" fill="#FACC15"/>`, 'Tractor');
+const house = (w = 150, col = '#F2B33D') => svg(w, Math.round(w * .9), '0 0 150 135', `<ellipse cx="75" cy="130" rx="64" ry="5" fill="#000" opacity=".12"/><path d="M14 64L75 12L136 64" fill="#B4532A" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M26 58H124V128H26Z" fill="#FFF8EA" stroke="${INK}" stroke-width="3"/><path d="M62 88H88V128H62Z" fill="${col}" stroke="${INK}" stroke-width="3"/><path d="M36 74H56V94H36ZM94 74H114V94H94Z" fill="#DCE6FA" stroke="${INK}" stroke-width="2.5"/><path d="M104 22V44" stroke="${INK}" stroke-width="10"/>`, 'House');
+const key = (w = 90, col = '#F2B33D') => svg(w, Math.round(w * .5), '0 0 90 45', `<circle cx="20" cy="22" r="16" fill="${col}" stroke="${INK}" stroke-width="3"/><circle cx="20" cy="22" r="6" fill="#fff" stroke="${INK}" stroke-width="2"/><path d="M36 22H84M70 22V34M80 22V30" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`, 'Key');
+const board = (w = 100, col = '#fff') => svg(w, Math.round(w * .9), '0 0 100 90', `<path d="M24 50V88M76 50V88" stroke="#8A6A3A" stroke-width="5"/><rect x="6" y="6" width="88" height="48" rx="6" fill="${col}" stroke="${INK}" stroke-width="3"/><path d="M18 22H82M24 36H76" stroke="#C9302C" stroke-width="5" stroke-linecap="round"/>`, 'To-let board');
+
 // ---------- hero scenes (each fits a 342 x 270 box) ----------
 const at = (x, y, s) => `<div class="hx" style="left:${x}px;top:${y}px">${s}</div>`;
 export function heroArt(type, p) {
@@ -107,6 +134,11 @@ export function heroArt(type, p) {
     case 'beauty': return at(118, 8, mirror(120, a)) + at(30, 60, lipstick(52, -14)) + at(244, 140, comb(100, -20)) + at(262, 20, flower(56, a)) + at(-6, 200, flower(46, '#fff'));
     case 'tutor': return at(104, 60, books(160)) + at(10, 20, slate(104)) + at(190, 18, pencil(150, -24)) + at(262, 190, star(44, a)) + at(16, 200, star(30, '#fff'));
     case 'repair': return at(110, 40, gear(130, a)) + at(-4, 120, wrench(150, -20)) + at(230, 30, driver(120, 30)) + at(252, 190, gear(64, '#9AA3B5')) + at(30, 20, bolt(34, -10, a));
+    case 'farmer': return at(110, 36, basket(160)) + at(0, 150, turmeric(124, -8)) + at(262, 14, sun(70, a)) + at(16, 30, sprout(62)) + at(262, 176, sprout(54));
+    case 'hotel': return at(124, 10, tiffin(116)) + at(-2, 160, plate(150)) + at(20, 30, chai(58)) + at(262, 120, chai(54)) + at(270, 20, spark(40, a));
+    case 'milk': return at(118, 18, can(120)) + at(16, 70, bottle(60, a)) + at(262, 150, glass(58)) + at(256, 24, spark(40, a)) + at(0, 210, spark(28, '#fff'));
+    case 'driver': return at(70, 60, auto(190, a)) + at(-6, 214, car(120)) + at(236, 220, tractor(100)) + at(272, 10, star(40, a)) + at(20, 20, spark(30, '#fff'));
+    case 'rent': return at(100, 40, house(170, a)) + at(-4, 150, board(104)) + at(258, 190, key(86, a)) + at(268, 20, star(40, a)) + at(20, 30, spark(28, '#fff'));
     case 'service': return at(120, 30, cal(140, a)) + at(10, 110, bag(100, '#fff')) + at(262, 40, star(48, a)) + at(254, 180, spark(44, '#fff')) + at(24, 20, star(30, a));
     default: return at(116, 24, bag(140, a)) + at(10, 120, gift(90)) + at(262, 30, star(48, a)) + at(256, 182, spark(44, '#fff')) + at(30, 24, star(30, a));
   }
@@ -127,6 +159,11 @@ export function itemArt(type, i, p) {
     case 'beauty': return pick([() => lipstick(44), () => mirror(66, a), () => comb(110), () => flower(72, a)]);
     case 'tutor': return pick([() => books(116), () => slate(100), () => pencil(130), () => star(64, a)]);
     case 'repair': return pick([() => gear(84, a), () => wrench(126), () => driver(126), () => gear(70, '#9AA3B5')]);
+    case 'farmer': return pick([() => turmeric(130), () => basket(130), () => sprout(84), () => sun(84, a)]);
+    case 'hotel': return pick([() => plate(140), () => tiffin(80), () => chai(64), () => plate(130)]);
+    case 'milk': return pick([() => can(80), () => bottle(50, a), () => glass(56), () => can(76, '#E2E8F0')]);
+    case 'driver': return pick([() => auto(140, a), () => car(130), () => tractor(116), () => auto(130, '#4ADE80')]);
+    case 'rent': return pick([() => house(130, a), () => key(110, a), () => board(100), () => house(120, '#7FA7F0')]);
     default: return pick([() => bag(84, a), () => gift(84), () => star(64, a), () => cal(84, a)]);
   }
 }

@@ -48,6 +48,31 @@ export const LISTS = {
     ...K('Vehicles', 'from', ['Bike service', 'Puncture', 'Oil change', 'Battery check', 'Auto repair']),
     ...K('Home', 'from', ['TV repair', 'Fridge repair', 'Washing machine repair', 'Mixer repair', 'Water motor repair']),
   ],
+  farmer: [
+    ...K('Crops', 'quintal', ['పసుపు · Turmeric', 'వరి · Paddy', 'మొక్కజొన్న · Maize', 'పత్తి · Cotton', 'కంది · Red gram']),
+    ...K('Vegetables', 'kg', ['టమాట · Tomato', 'ఉల్లి · Onion', 'వంకాయ · Brinjal', 'బెండ · Ladies finger', 'పచ్చి మిర్చి · Green chilli', 'ఆకుకూరలు · Leafy greens']),
+    ...K('From the farm', 'piece', ['నాటు కోడి గుడ్లు · Country eggs', 'నాటు కోడి · Country chicken', 'తేనె · Honey']),
+  ],
+  hotel: [
+    ...K('Tiffins', 'plate', ['ఇడ్లీ · Idli', 'దోశ · Dosa', 'వడ · Vada', 'పూరీ · Poori', 'ఉప్మా · Upma', 'పెసరట్టు · Pesarattu']),
+    ...K('Meals', 'plate', ['Veg meals', 'Chicken curry meals', 'Mutton curry meals', 'Chicken biryani', 'Mutton biryani', 'Egg biryani']),
+    ...K('Tiffin plans', 'month', ['Lunch tiffin (monthly)', 'Lunch + dinner (monthly)']),
+    ...K('Drinks', 'piece', ['Tea', 'Coffee', 'Lassi', 'Buttermilk']),
+  ],
+  milk: [
+    ...K('Milk', 'litre', ['ఆవు పాలు · Cow milk', 'గేదె పాలు · Buffalo milk']),
+    ...K('Monthly', 'month', ['1 litre daily (monthly)', '½ litre daily (monthly)']),
+    ...K('Dairy', 'kg', ['పెరుగు · Curd', 'నెయ్యి · Ghee', 'వెన్న · Butter', 'పన్నీర్ · Paneer']),
+  ],
+  driver: [
+    ...K('Rides', 'km', ['Auto ride', 'Car (4 seats)', 'Car (7 seats)']),
+    ...K('Hire', 'day', ['Car with driver (day)', 'Tractor hire', 'Mini truck / tempo']),
+    ...K('Trips', 'from', ['Airport drop', 'Railway station drop', 'Temple trip']),
+  ],
+  rent: [
+    ...K('For rent', 'month', ['1 BHK house', '2 BHK house', 'Single room', 'Shop space', 'PG bed']),
+    ...K('For sale', 'total', ['Open plot', 'House for sale', 'Agricultural land']),
+  ],
   service: [],
   other: [],
 };

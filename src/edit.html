@@ -22,9 +22,9 @@
   if (token) history.replaceState(null, '', location.pathname);
   const LISTS = {{LISTS}};
   let q = '';
-  const UNITS_SHOP = [['kg', 'కిలో · kg'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['dozen', 'డజన్ · dozen'], ['none', '—']];
-  const UNITS_SVC = [['from', 'నుంచి · from'], ['visit', 'ఒక్కసారికి · per visit'], ['hour', 'గంటకు · per hour'], ['month', 'నెలకు · per month'], ['piece', 'ఒక్కటి · each'], ['none', '—']];
-  const SERVICE_TYPES = ['electrician', 'tailor', 'beauty', 'tutor', 'repair', 'service'];
+  const UNITS_SHOP = [['kg', 'కిలో · kg'], ['quintal', 'క్వింటాల్ · quintal'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['dozen', 'డజన్ · dozen'], ['plate', 'ప్లేట్ · plate'], ['month', 'నెలకు · per month'], ['none', '—']];
+  const UNITS_SVC = [['from', 'నుంచి · from'], ['visit', 'ఒక్కసారికి · per visit'], ['hour', 'గంటకు · per hour'], ['day', 'రోజుకు · per day'], ['km', 'కి.మీ · per km'], ['month', 'నెలకు · per month'], ['total', 'మొత్తం · total'], ['piece', 'ఒక్కటి · each'], ['none', '—']];
+  const SERVICE_TYPES = ['electrician', 'tailor', 'beauty', 'tutor', 'repair', 'driver', 'rent', 'service'];
   let pin = '', data = null, saved = false;
 
   // English-only mode: every "తెలుగు · English" pair shows just the English part.
