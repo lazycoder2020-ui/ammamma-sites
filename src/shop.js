@@ -82,6 +82,8 @@ export function validate(input) {
     cover: PHOTO_KEY.test(d.cover || '') ? d.cover : '',
     owner: PHOTO_KEY.test(d.owner || '') ? d.owner : '',
     lang: ['en', 'hi'].includes(d.lang) ? d.lang : 'te',
+    listed: d.listed !== false,
+    town: clean(String(d.area || '').split(',').pop(), 40).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30),
     upi: /^[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}$/.test(String(d.upi || '').trim()) ? String(d.upi).trim() : '',
     delivery: {
       pickup: d.delivery?.pickup !== false,

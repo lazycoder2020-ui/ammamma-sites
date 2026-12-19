@@ -149,7 +149,7 @@ ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price aft
   const timeHtml = service && d.hours ? `<section class="time"><b>${L('Timings · సమయం', 'Timings')}</b><span>${esc(d.hours)}</span></section>` : '';
   const visitHtml = !service && d.area ? `<section class="visit"><svg width="100%" height="140" viewBox="0 0 366 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="366" height="140" fill="${p.soft}"/><path d="M-10 36L380 64M-10 112L380 90M90-10L118 150M252-10L232 150" stroke="${p.cream}" stroke-width="14"/><path d="M-10 36L380 64" stroke="#fff" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/><circle cx="180" cy="72" r="22" fill="${p.hero}"/><path d="M180 56Q192 56 192 68Q192 78 180 92Q168 78 168 68Q168 56 180 56Z" fill="${p.cream}"/><circle cx="180" cy="68" r="5" fill="${p.hero}"/></svg><div class="vin"><b>${esc(d.area)}</b>${d.hours ? `<span>${esc(d.hours)}</span>` : ''}<a href="${esc(maps)}">Get directions${ic.arrow}</a></div></section>` : '';
 
-  const foot = `<footer><div class="big">${esc(d.name)}</div>${d.nameAlt && !EN ? `<div class="te2">${esc(d.nameAlt)}</div>` : ''}<a class="made" href="${esc(home)}">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>`;
+  const foot = `<footer><div class="big">${esc(d.name)}</div>${d.nameAlt && !EN ? `<div class="te2">${esc(d.nameAlt)}</div>` : ''}${d.listed !== false && d.town ? `<a class="more" href="${esc(home)}town/${esc(d.town)}">More in ${esc(d.town.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))}${ic.arrow}</a>` : ''}<a class="made" href="${esc(home)}">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>`;
 
   const bar = service
     ? `<nav class="bar" aria-label="Book"><div class="bin"><div class="bt"><small>${esc(T.en)}${town ? ` · ${esc(town)}` : ''}</small><b>${esc(d.name)}</b></div><a class="bc" href="tel:+91${esc(d.whatsapp)}" aria-label="Call">${ic.call}</a><a class="bs" href="${esc(orderAll)}">${ic.wa}Book</a></div></nav>`
@@ -257,7 +257,7 @@ h2{margin:0;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.01em}h
 .visit{margin:34px 12px 0;border-radius:32px;overflow:hidden;background:var(--soft)}.visit svg{display:block}
 .vin{padding:18px 20px 22px;display:flex;flex-direction:column;gap:6px}.vin b{font-size:22px;font-weight:600}.vin span{color:var(--mut)}
 .vin a{margin-top:6px;align-self:flex-start;min-height:46px;padding:0 18px;border-radius:23px;background:var(--ink);color:var(--cream);display:flex;align-items:center;gap:8px;font-weight:600;text-decoration:none}
-footer{padding:44px 18px 0;text-align:center}
+footer{padding:44px 18px 0;text-align:center}.more{margin:18px auto 0;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--soft);text-decoration:none;font-weight:600}.more+.made{display:block;width:max-content;margin:14px auto 0}
 .big{font-size:44px;font-weight:700;line-height:1;color:var(--hero);overflow-wrap:anywhere}.te2{font:400 20px 'Tiro Telugu',serif;margin-top:8px}
 .made{display:inline-block;margin-top:18px;font-size:12px;color:var(--mut);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
 .report button{background:none;border:0;padding:10px;color:var(--mut);font:inherit;font-size:12px;text-decoration:underline}

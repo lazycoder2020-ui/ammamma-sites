@@ -254,6 +254,7 @@
         h('div', {}, h('label', { for: 'dy', text: 'వారం సెలవు · Weekly holiday' }), day),
         h('div', {}, h('label', { for: 'off', text: 'ఆఫర్ · Offer (optional)' }), off),
         h('div', {}, h('label', { for: 'til', text: 'ఎప్పటి వరకు · Until' }), til),
+        h('button', { type: 'button', role: 'switch', class: 'sw2' + (S.d.listed !== false ? ' on' : ''), 'aria-checked': String(S.d.listed !== false), on: { click: () => { sync(); S.d.listed = S.d.listed === false; save(); render(); } } }, h('span', { class: 'knob' }), h('span', { text: 'ఊరి list లో చూపించు · Show me in my town\'s directory' })),
         msgBox, h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => {
           sync();
           if (S.d.upi && !/^[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}$/.test(S.d.upi)) return say('UPI ID సరిగ్గా లేదు, ఉదా: ravi@ybl', 'That UPI ID looks wrong, e.g. ravi@ybl');
@@ -310,6 +311,7 @@
         h('a', { class: 'ghost', href: o.url, target: '_blank', rel: 'noopener', text: 'Website చూడు · Open my website' }),
         h('a', { class: 'cta wa', href: share }, h('b', { text: EN ? 'Share on WhatsApp status' : 'WhatsApp status లో పెట్టు' })),
         h('a', { class: 'ghost', href: o.poster, target: '_blank', rel: 'noopener', text: 'QR poster print చెయ్యి · Print QR poster' }),
+        h('a', { class: 'ghost', href: o.url.replace(/\/$/, '') + '/status', target: '_blank', rel: 'noopener', text: 'Status photo చెయ్యి · WhatsApp status picture' }),
         h('div', { class: 'warn' }, h('b', { text: EN ? 'Keep your edit link + PIN safe' : 'Edit link + PIN దాచుకో' }), h('div', { text: 'Prices, photos మార్చడానికి ఇవి కావాలి. ఎవ్వరికీ చెప్పకు. · You need these to change your site. Never share them.' }),
           h('a', { class: 'ghost', style: 'margin-top:10px', href: keep, text: 'నాకే WhatsApp చెయ్యి · Send to my WhatsApp' })),
         help('ఏదైనా problem ఉందా?', 'Any problem? WhatsApp us', o.slug),

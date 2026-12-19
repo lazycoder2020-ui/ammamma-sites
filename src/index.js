@@ -2,6 +2,7 @@ import { esc, html, json, err, randomToken, sha256, hashPin, same, nonce, allow,
 import { validate, slugFrom, blockedWord } from './shop.js';
 import { renderShop, renderPoster, simplePage, SHOP_CSP, shopCsp } from './render.js';
 import { LISTS } from './lists.js';
+import { renderTown, statusSvg, statusPage } from './extras.js';
 import { transcribe, itemsFromText } from './voice.js';
 import BUILDER from './builder.html';
 import EDITOR from './edit.html';
@@ -192,12 +193,21 @@ async function admin(request, env, path) {
   return new Response('Not found', { status: 404 });
 }
 
-async function shopPage(env, slug, poster, site) {
+async function shopPage(env, slug, poster, site, extra = '') {
   const row = await loadShop(env, slug);
   if (!row) return html(simplePage('Not found', 'ఈ shop దొరకలే', 'This shop does not exist.'), { status: 404, csp: SHOP_CSP });
   if (row.status !== 'live') return html(simplePage('Unavailable', 'ఈ page ఇప్పుడు అందుబాటులో లేదు', 'This page is not available.', 410), { status: 410, csp: SHOP_CSP });
   const data = JSON.parse(row.data);
   if (poster) return html(renderPoster(row.slug, data, site), { csp: SHOP_CSP });
+  if (extra === 'status.svg') {
+    const ist = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    const offerOn = !!(data.offer && data.offer.text && (!data.offer.until || data.offer.until >= ist));
+    return new Response(statusSvg({ areas: [], items: [], ...data }, new URL(site).host + new URL(site).pathname.replace(/\/$/, ''), offerOn), { headers: securityHeaders({ 'Content-Type': 'image/svg+xml; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", 'Cache-Control': 'no-cache' }) });
+  }
+  if (extra === 'status') {
+    const n = nonce();
+    return html(statusPage(data, `${site.replace(/\/$/, '')}/status.svg`.replace(/^https?:\/\/[^/]+/, ''), n), { csp: `default-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'nonce-${n}'; base-uri 'none'; frame-ancestors 'none'`, cache: 'no-cache' });
+  }
   const n = nonce();
   const home = env.BASE_DOMAIN && env.DOMAIN_LIVE === '1' ? `https://sites.${env.BASE_DOMAIN}/` : '/';
   return html(renderShop(row.slug, data, { origin: new URL(site).origin, nonce: n, home }), { csp: shopCsp(n), cache: 'no-cache' });
@@ -221,7 +231,7 @@ export default {
       const sub = base && url.hostname.endsWith('.' + base) ? url.hostname.slice(0, -base.length - 1) : '';
       if (sub && sub !== 'sites') {
         if (RESERVED.has(sub) || !/^[a-z0-9-]{3,40}$/.test(sub)) return html(simplePage('Not found', 'ఈ page లేదు', 'Page not found.'), { status: 404, csp: SHOP_CSP });
-        if (method === 'GET' && (path === '/' || path === '/poster')) return shopPage(env, sub, path === '/poster', `https://${sub}.${base}`);
+        if (method === 'GET' && (path === '/' || path === '/poster' || path === '/status' || path === '/status.svg')) return shopPage(env, sub, path === '/poster', `https://${sub}.${base}`, path.slice(1));
         if (method === 'GET' && path.startsWith('/s/')) return redirect(`https://${sub}.${base}/`);
         const ok = path.startsWith('/fonts/') || path.startsWith('/p/') || path.startsWith('/r/') || path === '/favicon.ico';
         if (!ok) return redirect(`https://sites.${base}${path}`);
@@ -240,7 +250,15 @@ export default {
       if (method === 'GET' && path === '/favicon.ico') return new Response(null, { status: 204 });
 
       let m;
-      if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster)?\/?$/))) return shopPage(env, m[1], !!m[2], `${url.origin}/s/${m[1]}`);
+      if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster|\/status|\/status\.svg)?\/?$/))) return shopPage(env, m[1], m[2] === '/poster', `${url.origin}/s/${m[1]}`, (m[2] || '').slice(1));
+      if (method === 'GET' && (m = path.match(/^\/town\/([a-z0-9-]{2,30})\/?$/))) {
+        const { results } = await env.DB.prepare("SELECT slug, data FROM shops WHERE status = 'live' AND json_extract(data, '$.town') = ? AND json_extract(data, '$.listed') = 1 ORDER BY updated_at DESC LIMIT 500").bind(m[1]).all();
+        const shops = (results || []).map((r) => ({ slug: r.slug, d: JSON.parse(r.data) }));
+        const t = (url.searchParams.get('t') || '').replace(/[^a-z]/g, '').slice(0, 20);
+        const siteUrl = (slug) => (slug ? shopUrl(env, url.origin, slug) : appOrigin(env, url.origin) + '/');
+        const n = nonce();
+        return html(renderTown(m[1], shops, { siteUrl, filter: t, nonce: n }), { csp: shopCsp(n), cache: 'public, max-age=300' });
+      }
       if (method === 'GET' && (m = path.match(/^\/edit\/([a-z0-9-]{3,40})$/))) return page(EDITOR, env, { SLUG: m[1] });
       if (method === 'GET' && (m = path.match(/^\/(p\/[A-Za-z0-9_-]{16,40}\.(jpg|webp))$/))) {
         const obj = await env.PHOTOS.get(m[1]);
