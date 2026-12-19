@@ -29,7 +29,8 @@
   const LISTS = {{LISTS}};
   const STEPS = ['welcome', 'type', 'name', 'items', 'whatsapp', 'place', 'cover', 'pin', 'pin2', 'preview', 'done'];
 
-  let S = { step: 0, d: { type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true }, pin: '', pin2: '', result: null };
+  const EMPTY = () => ({ type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true });
+  let S = { step: 0, d: EMPTY(), pin: '', pin2: '', result: null };
   try { const saved = JSON.parse(localStorage.getItem('as-draft') || 'null'); if (saved && saved.d) S = { ...S, d: { ...S.d, ...saved.d }, step: saved.step && saved.step < 7 ? saved.step : 0 }; } catch (e) {}
   const save = () => { try { localStorage.setItem('as-draft', JSON.stringify({ d: S.d, step: S.step })); } catch (e) {} };
 
@@ -45,7 +46,19 @@
     return el;
   };
   const svg = (d, size = 40, color = '#18201A') => h('span', { 'aria-hidden': 'true', html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
-  const go = (n) => { S.step = n; msgBox.hidden = true; save(); render(); window.scrollTo(0, 0); };
+  // Each step is a page in the phone's history, so the phone's Back button goes one step back
+  // instead of leaving the builder.
+  const show = (n) => { S.step = n; msgBox.hidden = true; save(); render(); window.scrollTo(0, 0); };
+  const hi = () => (history.state && history.state.i) || 0;
+  const go = (n) => { if (n === S.step) return show(n); history.pushState({ as: n, i: hi() + 1 }, ''); show(n); };
+  const back = () => { if (hi() > 0) history.back(); else { const n = Math.max(0, S.step - 1); history.replaceState({ as: n, i: 0 }, ''); show(n); } };
+  history.replaceState({ as: S.step, i: 0 }, '');
+  window.addEventListener('popstate', (e) => {
+    if (e.state && e.state.sheet) return;
+    const n = e.state && typeof e.state.as === 'number' ? e.state.as : 0;
+    if (S.result && n < 10) { S.result = null; S.d = EMPTY(); history.replaceState({ as: 0, i: 0 }, ''); return show(0); }
+    show(Math.min(n, S.step === 10 ? 10 : 9));
+  });
   const msgBox = h('div', { class: 'msg bad', role: 'alert', hidden: true });
   const say = (te, en) => { msgBox.hidden = false; msgBox.textContent = `${te} · ${en}`; };
   const head = (te, en) => h('div', {}, h('h1', { text: te }), h('div', { class: 'sub', text: en }));
@@ -53,7 +66,7 @@
     const i = S.step;
     const dots = h('div', { class: 'dots', 'aria-label': `Step ${i} of 8` });
     for (let k = 1; k <= 8; k++) dots.append(h('i', { class: k === i ? 'on' : k < i ? 'done' : '' }));
-    return h('div', { class: 'top' }, h('button', { class: 'back', type: 'button', on: { click: () => go(Math.max(0, i - 1)) } }, '‹ వెనక్కి / Back'), dots);
+    return h('div', { class: 'top' }, h('button', { class: 'back', type: 'button', on: { click: back } }, '‹ వెనక్కి / Back'), dots);
   };
   const next = (te, en, fn, disabled) => h('button', { class: 'cta', type: 'button', disabled, on: { click: fn } }, h('b', { text: te }), h('small', { text: en }));
 

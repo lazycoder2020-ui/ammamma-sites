@@ -13,9 +13,18 @@
   };
   const UNIT_LABEL = { kg: 'kg', piece: 'piece', packet: 'packet', litre: 'litre', none: '' };
 
-  function sheet(title, sub, body, actions) {
+  function sheet(title, sub, body, actions, onClose) {
     const box = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
-    const close = () => { box.remove(); document.body.style.overflow = ''; };
+    let gone = false;
+    const shut = () => { if (gone) return; gone = true; window.removeEventListener('popstate', onPop); box.remove(); document.body.style.overflow = ''; if (onClose) onClose(); };
+    const onPop = () => shut();                                     // phone Back closes the pop-up
+    const close = () => new Promise((res) => {               // resolves once the history step is gone
+      const mine = history.state && history.state.sheet; shut();
+      if (!mine) return res();
+      const t = setTimeout(res, 400); window.addEventListener('popstate', () => { clearTimeout(t); setTimeout(res, 0); }, { once: true }); history.back();
+    });
+    history.pushState({ ...(history.state || {}), sheet: 1, i: ((history.state && history.state.i) || 0) + 1 }, '');
+    window.addEventListener('popstate', onPop);
     const panel = h('div', { class: 'panel' },
       h('div', { class: 'phead' }, h('div', {}, h('h2', { text: title }), sub ? h('div', { class: 'sub', text: sub }) : null),
         h('button', { class: 'x', type: 'button', 'aria-label': 'Close', text: '✕', on: { click: close } })),
@@ -56,55 +65,101 @@
     ]);
   }
 
+  // Voice: Chrome on Android writes the words live on the phone (free). Everywhere else, or if that
+  // fails or hears nothing, the phone records the voice and the server turns it into text.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function voice(onAdd) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const mic = h('div', { class: 'mic', 'aria-hidden': 'true' });
     const live = h('div', { class: 'live', 'aria-live': 'polite', text: 'వింటున్నా… Listening…' });
     const tip = h('div', { class: 'hint', text: 'ఉదా: "ఆవకాయ కిలో నూట ఎనభై, గోంగూర నూట అరవై…" · Say each item and its price' });
     const err = errBox();
-    let finalText = '', rec = null, media = null, chunks = [], stopTimer = null;
-    const body = h('div', { class: 'vbody' }, h('div', { class: 'mic', 'aria-hidden': 'true' }), live, tip, err);
-    const finish = async (close) => {
-      doneBtn.disabled = true; live.textContent = 'అర్థం చేసుకుంటున్నా… Understanding…';
-      try {
-        let o;
-        if (rec) { rec.stop(); o = finalText.trim() ? await toItems(finalText.trim(), false) : { te: 'ఏమీ వినిపించలే', en: "Didn't hear anything" }; }
-        else if (media) {
-          const blob = await new Promise((res) => { media.onstop = () => res(new Blob(chunks, { type: media.mimeType || 'audio/webm' })); media.stop(); });
-          media.stream.getTracks().forEach((t) => t.stop());
-          o = await toItems(blob, true);
-        }
-        if (!o || !o.ok) { doneBtn.disabled = false; live.textContent = finalText.trim() || 'మళ్ళీ చెప్పు · Speak again'; return show(err, o || { te: 'మళ్ళీ try చెయ్యి', en: 'Please try again' }); }
-        close(); review(o.items, onAdd);
-      } catch (e) { doneBtn.disabled = false; show(err, { te: 'Internet చూడు', en: 'Check your internet' }); }
+    let finalText = '', rec = null, media = null, chunks = [], stream = null, timer = null, meter = null, heard = false, closed = false, doneBtn;
+    const body = h('div', { class: 'vbody' }, mic, live, tip, err);
+    const stopAll = () => {
+      clearTimeout(timer); if (meter) { cancelAnimationFrame(meter.raf); try { meter.ctx.close(); } catch (e) {} meter = null; }
+      if (rec) { rec.onend = null; rec.onerror = null; try { rec.abort(); } catch (e) {} rec = null; }
+      if (media && media.state !== 'inactive') try { media.stop(); } catch (e) {}
+      if (stream) stream.getTracks().forEach((t) => t.stop());
     };
-    let doneBtn;
-    sheet('మాట్లాడు · Speak your items', 'Telugu, English, ఏదైనా · any language', body, (close) => {
-      doneBtn = btn('అయిపోయింది', 'Done', () => finish(close));
-      return [doneBtn];
-    });
-    if (SR) {
+    const noMic = (why) => {
+      stopAll(); mic.style.animation = 'none'; mic.style.opacity = '.35';
+      live.textContent = 'Mic పని చేయట్లే · The mic is not working here';
+      show(err, why === 'denied'
+        ? { te: 'Mic కి permission ఇవ్వు (Settings లో). లేదా List paste లో keyboard 🎤 నొక్కి మాట్లాడు', en: 'Allow the microphone in Settings, or use List paste and tap 🎤 on your keyboard' }
+        : { te: 'ఈ browser లో mic రాదు. Chrome / Safari లో open చెయ్యి, లేదా List paste లో keyboard 🎤 వాడు', en: 'Open this page in Chrome or Safari, or use List paste and tap 🎤 on your keyboard' });
+    };
+    function startRecorder() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return noMic('unsupported');
+      live.textContent = 'Mic open అవుతుంది… Opening mic…';
+      navigator.mediaDevices.getUserMedia({ audio: true }).then((st) => {
+        if (closed) return st.getTracks().forEach((t) => t.stop());
+        stream = st;
+        const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+        media = type ? new MediaRecorder(st, { mimeType: type }) : new MediaRecorder(st); chunks = [];
+        media.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        media.start(250);
+        const t0 = Date.now();
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC(); const an = ctx.createAnalyser(); an.fftSize = 256;
+          ctx.createMediaStreamSource(st).connect(an); const buf = new Uint8Array(an.fftSize);
+          meter = { ctx, raf: 0 };
+          const tick = () => {
+            an.getByteTimeDomainData(buf); let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+            mic.style.transform = `scale(${1 + Math.min(0.5, peak / 90)})`;
+            const sec = Math.floor((Date.now() - t0) / 1000);
+            live.textContent = `మాట్లాడు… తర్వాత అయిపోయింది నొక్కు · Speak, then tap Done  0:${String(sec).padStart(2, '0')}`;
+            if (meter) meter.raf = requestAnimationFrame(tick);
+          };
+          mic.style.animation = 'none'; tick();
+        } catch (e) { live.textContent = 'Recording… మాట్లాడు, తర్వాత Done నొక్కు'; }
+        timer = setTimeout(() => doneBtn && !doneBtn.disabled && doneBtn.click(), 60000);
+      }).catch((e) => noMic(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unsupported'));
+    }
+    function startLive() {
       rec = new SR(); rec.lang = 'te-IN'; rec.continuous = true; rec.interimResults = true;
       rec.onresult = (e) => {
-        let interim = '';
+        heard = true; let interim = '';
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ', ';
           else interim += e.results[i][0].transcript;
         }
         live.textContent = (finalText + interim).trim() || 'వింటున్నా… Listening…';
       };
-      rec.onerror = (e) => { if (e.error === 'not-allowed') show(err, { te: 'Mic కి permission ఇవ్వు', en: 'Please allow the microphone' }); };
-      rec.onend = () => { if (!doneBtn.disabled) try { rec.start(); } catch (x) {} };
-      try { rec.start(); } catch (x) {}
-    } else if (navigator.mediaDevices && window.MediaRecorder) {
-      navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
-        media = new MediaRecorder(stream); chunks = [];
-        media.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-        media.start(); live.textContent = 'Recording… మాట్లాడు, తర్వాత Done నొక్కు';
-        stopTimer = setTimeout(() => doneBtn && !doneBtn.disabled && doneBtn.click(), 60000);
-      }).catch(() => show(err, { te: 'Mic కి permission ఇవ్వు', en: 'Please allow the microphone' }));
-    } else {
-      show(err, { te: 'ఈ phone లో voice పని చేయదు, List paste వాడు', en: 'Voice is not supported here, use Paste a list' });
+      const fallback = () => { if (closed || heard || !rec) return; rec.onend = null; rec.onerror = null; try { rec.abort(); } catch (x) {} rec = null; startRecorder(); };
+      rec.onerror = (e) => {
+        if (e.error === 'no-speech' || e.error === 'aborted') return;
+        if (e.error === 'not-allowed' && !heard) { rec = null; return noMic('denied'); }
+        fallback();
+      };
+      rec.onend = () => { if (closed || !rec) return; if (!heard) return fallback(); try { rec.start(); } catch (x) {} };
+      timer = setTimeout(fallback, 7000);
+      try { rec.start(); } catch (x) { fallback(); }
     }
+    const finish = async (close) => {
+      doneBtn.disabled = true; live.textContent = 'అర్థం చేసుకుంటున్నా… Understanding…';
+      try {
+        let o;
+        if (rec) {
+          clearTimeout(timer); rec.onend = null; try { rec.stop(); } catch (x) {} rec = null;
+          o = finalText.trim() ? await toItems(finalText.trim(), false) : { te: 'ఏమీ వినిపించలే', en: "Didn't hear anything" };
+        } else if (media) {
+          clearTimeout(timer); if (meter) { cancelAnimationFrame(meter.raf); try { meter.ctx.close(); } catch (x) {} meter = null; }
+          const blob = media.state === 'inactive' ? new Blob(chunks, { type: media.mimeType || 'audio/webm' })
+            : await new Promise((res) => { media.onstop = () => res(new Blob(chunks, { type: media.mimeType || 'audio/webm' })); media.stop(); });
+          if (stream) stream.getTracks().forEach((t) => t.stop());
+          o = blob.size > 1500 ? await toItems(blob, true) : { te: 'ఏమీ వినిపించలే', en: "Didn't hear anything" };
+          media = null;
+        } else { doneBtn.disabled = false; return; }
+        if (!o || !o.ok) { doneBtn.disabled = false; live.textContent = 'మళ్ళీ try చెయ్యి · Close and try again'; return show(err, o || { te: 'మళ్ళీ try చెయ్యి', en: 'Please try again' }); }
+        closed = true; await close(); review(o.items, onAdd);
+      } catch (e) { doneBtn.disabled = false; show(err, { te: 'Internet చూడు', en: 'Check your internet' }); }
+    };
+    sheet('మాట్లాడు · Speak your items', 'Telugu, English, ఏదైనా · any language', body, (close) => {
+      doneBtn = btn('అయిపోయింది', 'Done', () => finish(close));
+      return [doneBtn];
+    }, () => { closed = true; stopAll(); });
+    if (SR && !IOS) startLive(); else startRecorder();
   }
 
   // "Toor dal 140 kg" style lines are read on the phone; anything messier goes to the AI.
@@ -125,14 +180,15 @@
 
   function paste(onAdd) {
     const ta = h('textarea', { class: 'paste', rows: 10, placeholder: 'Sona Masoori rice 62 kg\nToor dal 140 kg\nSunflower oil 165 litre\nఆవకాయ కిలో 180' });
+    const kb = h('div', { class: 'hint', text: 'Keyboard లో 🎤 నొక్కి మాట్లాడినా సరే · You can also tap 🎤 on your keyboard and speak' });
     const err = errBox();
-    sheet('List paste చెయ్యి', 'One item per line, or paste your WhatsApp price list', h('div', {}, ta, err), (close) => {
+    sheet('List paste చెయ్యి', 'One item per line, or paste your WhatsApp price list', h('div', {}, ta, kb, err), (close) => {
       const b = btn('చూడు', 'Read my list', async () => {
         const text = ta.value.trim(); if (!text) return;
         const local = parseLines(text);
-        if (local) { close(); return review(local, onAdd); }
+        if (local) { await close(); return review(local, onAdd); }
         b.disabled = true;
-        try { const o = await toItems(text, false); b.disabled = false; if (!o.ok) return show(err, o); close(); review(o.items, onAdd); }
+        try { const o = await toItems(text, false); b.disabled = false; if (!o.ok) return show(err, o); await close(); review(o.items, onAdd); }
         catch (e) { b.disabled = false; show(err, { te: 'Internet చూడు', en: 'Check your internet' }); }
       });
       return [b];
