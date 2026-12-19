@@ -42,6 +42,27 @@ export async function transcribe(env, audioBytes) {
   return String(out?.text || '').trim();
 }
 
+// Workers AI returns the JSON in a few shapes (object, string, fenced string, OpenAI-style choices).
+function findItems(out, depth = 0) {
+  if (out == null || depth > 4) return [];
+  if (typeof out === 'string') {
+    const t = out.replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+    const start = t.search(/[[{]/);
+    if (start < 0) return [];
+    try { return findItems(JSON.parse(t.slice(start)), depth + 1); } catch { return []; }
+  }
+  if (Array.isArray(out)) return out.length && typeof out[0] === 'object' && 'name' in out[0] ? out : [];
+  if (typeof out === 'object') {
+    if (Array.isArray(out.items)) return out.items;
+    for (const k of ['response', 'result', 'output', 'content', 'message', 'text']) {
+      const got = findItems(out[k], depth + 1);
+      if (got.length) return got;
+    }
+    if (Array.isArray(out.choices)) return findItems(out.choices[0]?.message?.content, depth + 1);
+  }
+  return [];
+}
+
 export async function itemsFromText(env, text, known = []) {
   const out = await env.AI.run(MODEL, {
     messages: [
@@ -52,11 +73,8 @@ export async function itemsFromText(env, text, known = []) {
     max_tokens: 4000,
     temperature: 0.1,
   });
-  let data = out?.response;
-  if (typeof data === 'string') {
-    try { data = JSON.parse(data); } catch { data = null; }
-  }
-  const items = Array.isArray(data?.items) ? data.items : [];
+  const items = findItems(out);
+  if (!items.length) console.log('voice: no items, shape', typeof out, out && Object.keys(out), typeof out?.response, String(JSON.stringify(out)).slice(0, 300));
   return items.slice(0, 300).map((it) => ({
     name: String(it.name || '').slice(0, 50),
     price: /^\d{1,6}$/.test(String(it.price || '')) ? String(it.price) : '',
