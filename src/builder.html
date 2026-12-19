@@ -9,12 +9,14 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<div class="wrap" id="app" data-sitekey="{{SITEKEY}}"></div>
+<div class="wrap" id="app" data-sitekey="{{SITEKEY}}" data-support="{{SUPPORT}}"></div>
 {{TOOLS}}
 <script nonce="{{NONCE}}">
 (() => {
   const app = document.getElementById('app');
   const SITEKEY = app.dataset.sitekey;
+  const SUPPORT = app.dataset.support || '';
+  const help = (te, en, note) => SUPPORT ? h('a', { class: 'help', href: `https://wa.me/${SUPPORT}?text=${encodeURIComponent('Ammamma Sites help 🙏' + (note ? ' · ' + note : ''))}`, target: '_blank', rel: 'noopener' }, h('span', { class: 'wa', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: te }), ' · ' + en)) : null;
   const TYPES = [
     ['kirana', 'కిరాణా', 'Kirana', 'M4 9h16l-1.5 10h-13zM8 9V6a4 4 0 0 1 8 0v3'],
     ['food', 'పచ్చళ్ళు, food', 'Pickles & food', 'M7 3h10v4H7zM6 7h12v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM9 12h6'],
@@ -97,6 +99,7 @@
             .map(([a, b]) => h('li', { style: 'display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #DAD5C7' }, h('b', { style: 'font-weight:600', text: a }), h('span', { style: 'color:#5F6A5A;text-align:right', text: b })))),
         h('div', { class: 'grow' }),
         next('మొదలు పెట్టు', 'Start', () => go(1)),
+        help('సహాయం కావాలా?', 'Need help? WhatsApp us'),
       ];
     },
     type() {
@@ -202,6 +205,7 @@
         h('a', { class: 'ghost', href: o.poster, target: '_blank', rel: 'noopener', text: 'QR poster print చెయ్యి · Print QR poster' }),
         h('div', { class: 'warn' }, h('b', { text: 'Edit link + PIN దాచుకో' }), h('div', { text: 'Prices, photos మార్చడానికి ఇవి కావాలి. ఎవ్వరికీ చెప్పకు. · You need these to change your site. Never share them.' }),
           h('a', { class: 'ghost', style: 'margin-top:10px', href: keep, text: 'నాకే WhatsApp చెయ్యి · Send to my WhatsApp' })),
+        help('ఏదైనా problem ఉందా?', 'Any problem? WhatsApp us', o.slug),
       ];
     },
   };

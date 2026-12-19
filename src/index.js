@@ -25,7 +25,7 @@ const appCsp = (n) =>
 
 const page = (tpl, env, extra = {}) => {
   const n = nonce();
-  let out = tpl.replace('{{TOOLS}}', `<script nonce="${n}">${TOOLS}</script>`).replaceAll('{{NONCE}}', n).replaceAll('{{SITEKEY}}', esc(env.TURNSTILE_SITEKEY || '')).replaceAll('{{LISTS}}', JSON.stringify(LISTS).replace(/</g, '\\u003c'));
+  let out = tpl.replace('{{TOOLS}}', `<script nonce="${n}">${TOOLS}</script>`).replaceAll('{{NONCE}}', n).replaceAll('{{SITEKEY}}', esc(env.TURNSTILE_SITEKEY || '')).replaceAll('{{SUPPORT}}', String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, '')).replaceAll('{{LISTS}}', JSON.stringify(LISTS).replace(/</g, '\\u003c'));
   for (const [k, v] of Object.entries(extra)) out = out.replaceAll(`{{${k}}}`, esc(v));
   return html(out, { csp: appCsp(n) });
 };

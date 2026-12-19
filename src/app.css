@@ -76,3 +76,9 @@ iframe.pv{width:100%;height:520px;border:1px solid #DAD5C7;border-radius:16px;ba
 .clist h3{margin:16px 0 4px;font:400 19px 'Tiro Telugu',Georgia,serif}
 .crow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #DED7C9;font-size:16px}
 .mic::after{content:"";position:absolute;left:38px;top:24px;width:20px;height:34px;border-radius:10px;background:#fff;box-shadow:0 0 0 5px #C8102E,0 12px 0 -2px #fff}
+
+/* Support link */
+.help{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 4px;padding:10px 14px;color:#18201A;font-size:15px;text-decoration:none;border-radius:999px}
+.help b{font-weight:600}.help:active{background:#ECE6D8}
+.help .wa{width:18px;height:18px;border-radius:9px;background:#1E8E4E;flex-shrink:0;position:relative}
+.help .wa::after{content:"";position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:4px;border:1.5px solid #fff;border-bottom-left-radius:1px}
