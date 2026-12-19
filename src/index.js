@@ -12,12 +12,12 @@ const LIMITS = { createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksP
 const MAX_AUDIO = 2 * 1024 * 1024;
 const MAX_PHOTO = 600 * 1024;
 
-// Shop addresses: <slug>.annambox.com once the domain is live, the builder at sites.annambox.com.
-const RESERVED = new Set(['www', 'sites', 'send', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'imap', 'pop', 'ftp', 'ns', 'ns1', 'ns2', 'dev', 'staging', 'test', 'blog', 'shop', 'shops', 'help', 'support', 'status', 'cdn', 'static', 'assets', 'docs', 'login', 'account', 'owely', 'akie', 'annambox', 'ammamma', 'resend', 'carpool', 'truckcrew']);
+// Shop addresses: <slug>.<BASE_DOMAIN> once the domain is live, the builder at sites.<BASE_DOMAIN>.
+const RESERVED = new Set(['www', 'sites', 'send', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'imap', 'pop', 'ftp', 'ns', 'ns1', 'ns2', 'dev', 'staging', 'test', 'blog', 'shop', 'shops', 'help', 'support', 'status', 'cdn', 'static', 'assets', 'docs', 'login', 'account', 'owely', 'akie', 'annambox', 'ammamma', 'resend', 'carpool', 'truckcrew', 'demo', 'links', '_domainconnect']);
 const domainLive = (env) => env.DOMAIN_LIVE === '1' && !!env.BASE_DOMAIN;
 const appOrigin = (env, fallback) => (domainLive(env) ? `https://sites.${env.BASE_DOMAIN}` : fallback);
 const shopUrl = (env, fallback, slug) => (domainLive(env) ? `https://${slug}.${env.BASE_DOMAIN}` : `${fallback}/s/${slug}`);
-const redirect = (to) => new Response(null, { status: 301, headers: securityHeaders({ Location: to, 'Cache-Control': 'public, max-age=3600' }) });
+const redirect = (to, status = 301) => new Response(null, { status, headers: securityHeaders({ Location: to, 'Cache-Control': 'public, max-age=3600' }) });
 const LOCK_MS = 15 * 60 * 1000;
 
 const appCsp = (n) =>
@@ -199,7 +199,13 @@ export default {
     const method = request.method === 'HEAD' ? 'GET' : request.method;
     let m0;
     try {
-      // A shop on its own subdomain, e.g. lakshmi-pickles.annambox.com
+      // Links on an older domain move to the same address on the current one.
+      for (const old of String(env.OLD_DOMAINS || '').split(',').map((x) => x.trim()).filter(Boolean)) {
+        if (env.BASE_DOMAIN && url.hostname.endsWith('.' + old)) {
+          return redirect(`https://${url.hostname.slice(0, -old.length - 1)}.${env.BASE_DOMAIN}${path}${url.search}`, method === 'GET' ? 301 : 308);
+        }
+      }
+      // A shop on its own subdomain, e.g. lakshmi-pickles.annamboxtechnologies.com
       const base = env.BASE_DOMAIN || '';
       const sub = base && url.hostname.endsWith('.' + base) ? url.hostname.slice(0, -base.length - 1) : '';
       if (sub && sub !== 'sites') {
