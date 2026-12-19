@@ -75,6 +75,7 @@ export function validate(input) {
     open: d.open !== false,
     cover: PHOTO_KEY.test(d.cover || '') ? d.cover : '',
     owner: PHOTO_KEY.test(d.owner || '') ? d.owner : '',
+    lang: d.lang === 'en' ? 'en' : 'te',
     tagline: clean(d.tagline, 70),
     story: clean(d.story, 400),
     years,

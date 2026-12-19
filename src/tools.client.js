@@ -1,14 +1,23 @@
 // Shared item tools for the builder and the editor: voice, paste a list, common items.
 // Everything the owner adds is shown back for review before it is used.
 (() => {
+  // English-only mode: every "తెలుగు · English" pair shows just the English part.
+  const isEN = () => { try { return localStorage.getItem('as-lang') === 'en'; } catch (e) { return false; } };
+  const TE = /[\u0C00-\u0C7F]/;
+  const tx = (v) => {
+    if (!isEN() || typeof v !== 'string' || !TE.test(v)) return v;
+    for (const sep of [' · ', ' / ']) if (v.includes(sep)) { const keep = v.split(sep).filter((x) => !TE.test(x)); if (keep.length) return keep.join(sep); }
+    return /[A-Za-z]/.test(v) ? v : '';
+  };
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
       if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
-      else if (k === 'text') el.textContent = v;
+      else if (k === 'text') el.textContent = tx(v);
+      else if ((k === 'placeholder' || k === 'aria-label') && typeof v === 'string') el.setAttribute(k, tx(v));
       else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
     }
-    for (const k of kids.flat()) if (k != null) el.append(k.nodeType ? k : document.createTextNode(k));
+    for (const k of kids.flat()) if (k != null) el.append(k.nodeType ? k : document.createTextNode(tx(k)));
     return el;
   };
   const UNIT_LABEL = { kg: 'kg', piece: 'piece', packet: 'packet', litre: 'litre', none: '' };
@@ -35,9 +44,9 @@
     return close;
   }
 
-  const btn = (te, en, fn, cls = 'cta') => h('button', { class: cls, type: 'button', on: { click: fn } }, h('b', { text: te }), en ? h('small', { text: en }) : null);
+  const btn = (te, en, fn, cls = 'cta') => h('button', { class: cls, type: 'button', on: { click: fn } }, h('b', { text: isEN() && en ? en : te }), en && !isEN() ? h('small', { text: en }) : null);
   const errBox = () => h('div', { class: 'msg bad', role: 'alert', hidden: true });
-  const show = (box, o) => { box.hidden = false; box.className = 'msg ' + (o.good ? 'good' : 'bad'); box.textContent = o.text || `${o.te} · ${o.en}`; };
+  const show = (box, o) => { box.hidden = false; box.className = 'msg ' + (o.good ? 'good' : 'bad'); box.textContent = o.text || (isEN() ? o.en : `${o.te} · ${o.en}`); };
 
   let KNOWN = () => [];
   async function toItems(payload, isAudio) {
@@ -60,7 +69,7 @@
       price.addEventListener('input', () => { price.value = price.value.replace(/\D/g, ''); r.it.price = price.value; });
       list.append(h('label', { class: 'rrow' }, cb, name, price, h('span', { class: 'runit', text: UNIT_LABEL[r.it.unit] || '' })));
     });
-    sheet(`${items.length} items దొరికాయి`, 'Check them, fix anything wrong, then add', list, (close) => [
+    sheet(isEN() ? `Found ${items.length} items` : `${items.length} items దొరికాయి`, 'Check them, fix anything wrong, then add', list, (close) => [
       btn('Add చెయ్యి', 'Add to my list', () => { onAdd(rows.filter((r) => r.on && r.it.name.trim()).map((r) => r.it)); close(); }),
     ]);
   }
@@ -155,7 +164,7 @@
         closed = true; await close(); review(o.items, onAdd);
       } catch (e) { doneBtn.disabled = false; show(err, { te: 'Internet చూడు', en: 'Check your internet' }); }
     };
-    sheet('మాట్లాడు · Speak your items', 'Telugu, English, ఏదైనా · any language', body, (close) => {
+    sheet('మాట్లాడు · Speak your items', isEN() ? 'Telugu or English, either is fine' : 'Telugu, English, ఏదైనా · any language', body, (close) => {
       doneBtn = btn('అయిపోయింది', 'Done', () => finish(close));
       return [doneBtn];
     }, () => { closed = true; stopAll(); });
@@ -182,7 +191,7 @@
     const ta = h('textarea', { class: 'paste', rows: 10, placeholder: 'Sona Masoori rice 62 kg\nToor dal 140 kg\nSunflower oil 165 litre\nఆవకాయ కిలో 180' });
     const kb = h('div', { class: 'hint', text: 'Keyboard లో 🎤 నొక్కి మాట్లాడినా సరే · You can also tap 🎤 on your keyboard and speak' });
     const err = errBox();
-    sheet('List paste చెయ్యి', 'One item per line, or paste your WhatsApp price list', h('div', {}, ta, kb, err), (close) => {
+    sheet(isEN() ? 'Paste a list' : 'List paste చెయ్యి', 'One item per line, or paste your WhatsApp price list', h('div', {}, ta, kb, err), (close) => {
       const b = btn('చూడు', 'Read my list', async () => {
         const text = ta.value.trim(); if (!text) return;
         const local = parseLines(text);
@@ -207,7 +216,7 @@
       cb.addEventListener('change', () => (cb.checked ? picked.add(i) : picked.delete(i)));
       body.append(h('label', { class: 'crow' }, cb, h('span', { text: name })));
     });
-    sheet('మామూలు items', 'Tick what you sell, add prices after', body, (close) => [
+    sheet(isEN() ? 'Common items' : 'మామూలు items', 'Tick what you sell, add prices after', body, (close) => [
       btn('Add చెయ్యి', 'Add ticked items', () => { onAdd([...picked].sort((a, b) => a - b).map((i) => ({ name: list[i][0], price: '', unit: list[i][1], cat: list[i][2], inStock: true, photo: '' }))); close(); }),
     ]);
   }
@@ -230,10 +239,10 @@
     KNOWN = () => items().map((x) => x.name).filter(Boolean);
     const list = lists[type] || [];
     return h('div', { class: 'tools' },
-      h('button', { class: 'speak', type: 'button', on: { click: () => voice(onAdd) } }, h('span', { class: 'micdot', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: 'మాట్లాడు' }), h('small', { text: 'Speak your items and prices' }))),
+      h('button', { class: 'speak', type: 'button', on: { click: () => voice(onAdd) } }, h('span', { class: 'micdot', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: isEN() ? 'Speak' : 'మాట్లాడు' }), h('small', { text: 'Speak your items and prices' }))),
       h('div', { class: 'tools2' },
         h('button', { class: 'tool', type: 'button', on: { click: () => paste(onAdd) } }, h('b', { text: 'List paste' }), h('small', { text: 'From WhatsApp or notes' })),
-        list.length ? h('button', { class: 'tool', type: 'button', on: { click: () => common(list, onAdd) } }, h('b', { text: 'మామూలు items' }), h('small', { text: `Tick from ${list.length}` })) : null));
+        list.length ? h('button', { class: 'tool', type: 'button', on: { click: () => common(list, onAdd) } }, h('b', { text: isEN() ? 'Common items' : 'మామూలు items' }), h('small', { text: `Tick from ${list.length}` })) : null));
   }
 
   window.AS = { voice, paste, common, merge, bar };

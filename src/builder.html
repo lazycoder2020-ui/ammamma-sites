@@ -16,7 +16,7 @@
   const app = document.getElementById('app');
   const SITEKEY = app.dataset.sitekey;
   const SUPPORT = app.dataset.support || '';
-  const help = (te, en, note) => SUPPORT ? h('a', { class: 'help', href: `https://wa.me/${SUPPORT}?text=${encodeURIComponent('Ammamma Sites help 🙏' + (note ? ' · ' + note : ''))}`, target: '_blank', rel: 'noopener' }, h('span', { class: 'wa', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: te }), ' · ' + en)) : null;
+  const help = (te, en, note) => SUPPORT ? h('a', { class: 'help', href: `https://wa.me/${SUPPORT}?text=${encodeURIComponent('Ammamma Sites help 🙏' + (note ? ' · ' + note : ''))}`, target: '_blank', rel: 'noopener' }, h('span', { class: 'wa', 'aria-hidden': 'true' }), h('span', {}, EN ? h('b', { text: en }) : [h('b', { text: te }), ' · ' + en])) : null;
   const TYPES = [
     ['kirana', 'కిరాణా', 'Kirana', 'M4 9h16l-1.5 10h-13zM8 9V6a4 4 0 0 1 8 0v3', 'shop'],
     ['food', 'పచ్చళ్ళు, food', 'Pickles & food', 'M7 3h10v4H7zM6 7h12v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM9 12h6', 'shop'],
@@ -39,20 +39,30 @@
   const STEPS = ['welcome', 'type', 'name', 'items', 'whatsapp', 'place', 'more', 'cover', 'pin', 'pin2', 'preview', 'done'];
   const at = (name) => STEPS.indexOf(name);
 
-  const EMPTY = () => ({ type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true, tagline: '', story: '', years: '', areas: [], gallery: [] });
+  const EMPTY = () => ({ type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true, tagline: '', story: '', years: '', areas: [], gallery: [], lang: (() => { try { return localStorage.getItem('as-lang') === 'en' ? 'en' : 'te'; } catch (e) { return 'te'; } })() });
   let S = { step: 0, d: EMPTY(), pin: '', pin2: '', result: null };
   try { const saved = JSON.parse(localStorage.getItem('as-draft') || 'null'); if (saved && saved.d) S = { ...S, d: { ...S.d, ...saved.d }, step: saved.step && saved.step < at('pin') ? saved.step : 0 }; } catch (e) {}
   const save = () => { try { localStorage.setItem('as-draft', JSON.stringify({ d: S.d, step: S.step })); } catch (e) {} };
 
+  // English-only mode: every "తెలుగు · English" pair shows just the English part.
+  let EN = false; try { EN = localStorage.getItem('as-lang') === 'en'; } catch (e) {}
+  const TE = /[\u0C00-\u0C7F]/;
+  const tx = (v) => {
+    if (!EN || typeof v !== 'string' || !TE.test(v)) return v;
+    for (const sep of [' · ', ' / ']) if (v.includes(sep)) { const keep = v.split(sep).filter((x) => !TE.test(x)); if (keep.length) return keep.join(sep); }
+    return /[A-Za-z]/.test(v) ? v : '';
+  };
+  const setLang = (en) => { EN = en; try { localStorage.setItem('as-lang', en ? 'en' : 'te'); } catch (e) {} };
   const h = (tag, attrs = {}, ...kids) => {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
       if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
-      else if (k === 'text') el.textContent = v;
+      else if (k === 'text') el.textContent = tx(v);
+      else if ((k === 'placeholder' || k === 'aria-label') && typeof v === 'string') el.setAttribute(k, tx(v));
       else if (k === 'html') el.innerHTML = v; // only ever used with our own constant markup
       else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
     }
-    for (const k of kids.flat()) if (k != null) el.append(k.nodeType ? k : document.createTextNode(k));
+    for (const k of kids.flat()) if (k != null) el.append(k.nodeType ? k : document.createTextNode(tx(k)));
     return el;
   };
   const svg = (d, size = 40, color = '#18201A') => h('span', { 'aria-hidden': 'true', html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
@@ -70,8 +80,8 @@
     show(Math.min(n, S.step === at('done') ? at('done') : at('preview')));
   });
   const msgBox = h('div', { class: 'msg bad', role: 'alert', hidden: true });
-  const say = (te, en) => { msgBox.hidden = false; msgBox.textContent = `${te} · ${en}`; };
-  const head = (te, en) => h('div', {}, h('h1', { text: te }), h('div', { class: 'sub', text: en }));
+  const say = (te, en) => { msgBox.hidden = false; msgBox.textContent = EN ? en : `${te} · ${en}`; };
+  const head = (te, en) => EN ? h('div', {}, h('h1', { text: en })) : h('div', {}, h('h1', { text: te }), h('div', { class: 'sub', text: en }));
   const top = () => {
     const i = S.step;
     const N = at('pin2');
@@ -79,7 +89,7 @@
     for (let k = 1; k <= N; k++) dots.append(h('i', { class: k === i ? 'on' : k < i ? 'done' : '' }));
     return h('div', { class: 'top' }, h('button', { class: 'back', type: 'button', on: { click: back } }, '‹ వెనక్కి / Back'), dots);
   };
-  const next = (te, en, fn, disabled) => h('button', { class: 'cta', type: 'button', disabled, on: { click: fn } }, h('b', { text: te }), h('small', { text: en }));
+  const next = (te, en, fn, disabled) => h('button', { class: 'cta', type: 'button', disabled, on: { click: fn } }, h('b', { text: EN ? en : te }), EN ? null : h('small', { text: en }));
 
   async function shrink(file) {
     const bmp = await createImageBitmap(file);
@@ -113,13 +123,14 @@
   const screens = {
     welcome() {
       return [
-        h('div', { class: 'top' }, h('div', { class: 'brand' }, svg('M3 10l9-7 9 7M5 9v11h14V9M10 20v-6h4v6', 28), 'Ammamma Sites')),
+        h('div', { class: 'top' }, h('div', { class: 'brand' }, svg('M3 10l9-7 9 7M5 9v11h14V9M10 20v-6h4v6', 28), 'Ammamma Sites'),
+          h('button', { class: 'lang', type: 'button', 'aria-label': 'Change language', on: { click: () => { setLang(!EN); if (!S.d.name) S.d.lang = EN ? 'en' : 'te'; save(); render(); } } }, EN ? 'తెలుగు' : 'English')),
         h('div', { style: 'display:flex;flex-direction:column;gap:10px;margin-top:36px' },
-          h('div', { style: 'font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#5F6A5A', text: 'Free · ఉచితం · No login' }),
-          h('h1', { style: 'font-size:42px;line-height:1.06', text: '2 నిమిషాల్లో నీ shop website' }),
-          h('div', { class: 'sub', style: 'font-size:18px', text: 'Your shop website in 2 minutes. Just your phone.' })),
+          h('div', { style: 'font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#5F6A5A', text: EN ? 'Free · No login' : 'Free · ఉచితం · No login' }),
+          h('h1', { style: 'font-size:42px;line-height:1.06', text: EN ? 'Your website in 2 minutes' : '2 నిమిషాల్లో నీ shop website' }),
+          EN ? h('div', { class: 'sub', style: 'font-size:18px', text: 'Free. No login. Just your phone.' }) : h('div', { class: 'sub', style: 'font-size:18px', text: 'Your shop website in 2 minutes. Just your phone.' })),
         h('ul', { style: 'list-style:none;margin:8px 0 0;padding:0;border-top:1px solid #DAD5C7' },
-          ...[['WhatsApp order button', 'Customers order in one tap'], ['Prices నువ్వే మార్చుకో', 'Change prices anytime'], ['QR poster', 'Print it for your counter'], ['Safe', 'Nothing to hack']]
+          ...[['WhatsApp order button', 'Customers order in one tap'], [EN ? 'Your prices' : 'Prices నువ్వే మార్చుకో', 'Change prices anytime'], ['QR poster', 'Print it for your counter'], ['Safe', 'Nothing to hack']]
             .map(([a, b]) => h('li', { style: 'display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #DAD5C7' }, h('b', { style: 'font-weight:600', text: a }), h('span', { style: 'color:#5F6A5A;text-align:right', text: b })))),
         h('div', { class: 'grow' }),
         next('మొదలు పెట్టు', 'Start', () => go(at('type'))),
@@ -133,7 +144,7 @@
           tiles.append(h('button', { class: 'tile' + (S.d.type === id ? ' on' : ''), type: 'button', 'aria-pressed': String(S.d.type === id), on: { click: () => {
             const was = isSvc(); S.d.type = id;
             if (was !== isSvc()) S.d.items.forEach((it) => { if (!it.name.trim() || (isSvc() ? ['kg', 'litre', 'packet', 'dozen'] : ['from', 'visit', 'hour', 'month']).includes(it.unit)) it.unit = blankItem().unit; });
-            save(); render(); } } }, svg(ic), h('b', { text: te }), h('span', { text: en })));
+            save(); render(); } } }, svg(ic), h('b', { text: EN ? en : te }), EN ? null : h('span', { text: en })));
         }
         return tiles;
       };
@@ -147,7 +158,9 @@
       const b = h('input', { id: 'na', maxlength: 60, placeholder: isSvc() ? 'రవి ఎలక్ట్రికల్స్' : 'లక్ష్మి పచ్చళ్ళు' }); b.value = S.d.nameAlt;
       return [top(), head(isSvc() ? 'నీ పని పేరు ఏంటి?' : 'నీ shop పేరు ఏంటి?', isSvc() ? 'Your business name (or your own name)' : "What is your shop's name?"),
         h('div', {}, h('label', { for: 'nm', text: 'English లో · In English' }), a),
-        h('div', {}, h('label', { for: 'na', text: 'తెలుగులో (optional) · In Telugu' }), b),
+        S.d.lang === 'en' ? null : h('div', {}, h('label', { for: 'na', text: 'తెలుగులో (optional) · In Telugu' }), b),
+        h('div', {}, h('label', { text: 'Website భాష · Website language' }), h('div', { class: 'seg', role: 'radiogroup' },
+          ...[['te', 'తెలుగు + English'], ['en', 'English only']].map(([v, l]) => h('button', { type: 'button', role: 'radio', class: (S.d.lang || 'te') === v ? 'on' : '', 'aria-checked': String((S.d.lang || 'te') === v), on: { click: () => { S.d.name = a.value; S.d.nameAlt = b.value; S.d.lang = v; save(); render(); } } }, l)))),
         h('div', { class: 'card hint', text: 'Type చేయలేవా? Keyboard లో mic నొక్కి చెప్పు. · Tap the mic on your keyboard and speak.' }),
         msgBox, h('div', { class: 'grow' }),
         next('తర్వాత', 'Next', () => { S.d.name = a.value.trim(); S.d.nameAlt = b.value.trim(); if (S.d.name.length < 2) return say('షాప్ పేరు రాయి', 'Please write the shop name'); go(at('items')); })];
@@ -253,12 +266,12 @@
       return [
         h('div', { style: 'text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:12px' },
           h('div', { style: 'width:64px;height:64px;border-radius:32px;background:#1E6B45;display:flex;align-items:center;justify-content:center' }, svg('M5 12l5 5 9-10', 34, '#fff')),
-          h('h1', { text: 'నీ website ready!' }), h('div', { class: 'sub', text: 'Your website is ready' })),
+          h('h1', { text: EN ? 'Your website is ready!' : 'నీ website ready!' }), EN ? null : h('div', { class: 'sub', text: 'Your website is ready' })),
         h('div', { class: 'card link' }, h('span', { text: o.url.replace(/^https?:\/\//, '') }), copy),
         h('a', { class: 'ghost', href: o.url, target: '_blank', rel: 'noopener', text: 'Website చూడు · Open my website' }),
-        h('a', { class: 'cta wa', href: share }, h('b', { text: 'WhatsApp status లో పెట్టు' })),
+        h('a', { class: 'cta wa', href: share }, h('b', { text: EN ? 'Share on WhatsApp status' : 'WhatsApp status లో పెట్టు' })),
         h('a', { class: 'ghost', href: o.poster, target: '_blank', rel: 'noopener', text: 'QR poster print చెయ్యి · Print QR poster' }),
-        h('div', { class: 'warn' }, h('b', { text: 'Edit link + PIN దాచుకో' }), h('div', { text: 'Prices, photos మార్చడానికి ఇవి కావాలి. ఎవ్వరికీ చెప్పకు. · You need these to change your site. Never share them.' }),
+        h('div', { class: 'warn' }, h('b', { text: EN ? 'Keep your edit link + PIN safe' : 'Edit link + PIN దాచుకో' }), h('div', { text: 'Prices, photos మార్చడానికి ఇవి కావాలి. ఎవ్వరికీ చెప్పకు. · You need these to change your site. Never share them.' }),
           h('a', { class: 'ghost', style: 'margin-top:10px', href: keep, text: 'నాకే WhatsApp చెయ్యి · Send to my WhatsApp' })),
         help('ఏదైనా problem ఉందా?', 'Any problem? WhatsApp us', o.slug),
       ];

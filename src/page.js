@@ -34,10 +34,12 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   // Sites saved before v2 have none of the newer fields.
   const d = { area: '', hours: '', about: '', nameAlt: '', tagline: '', story: '', owner: '', cover: '', years: 0, areas: [], gallery: [], items: [], ...data };
   const T = TYPES[d.type] || TYPES.other;
+  const EN = d.lang === 'en';
+  const L = (te, en) => (EN ? en : te);
   const service = (d.kind || T.kind) === 'service';
   const p = PALETTES[d.type] || PALETTES.other;
-  const title = d.nameAlt ? `${d.name} · ${d.nameAlt}` : d.name;
-  const hello = `నమస్తే ${d.name}! `;
+  const title = d.nameAlt && d.lang !== 'en' ? `${d.name} · ${d.nameAlt}` : d.name;
+  const hello = EN ? `Hi ${d.name}! ` : `నమస్తే ${d.name}! `;
   const orderAll = waLink(d.whatsapp, service ? `${hello}I'd like to book a visit.` : `${hello}I'd like to order:`);
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.name} ${d.area}`)}`;
   const town = (d.area.split(',').pop() || '').trim();
@@ -46,7 +48,7 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   const [h1a, h1b] = headline(d);
 
   // --- strip of words that scrolls along the top
-  const words = [T.en, service ? 'WhatsApp లో book చెయ్యి' : 'WhatsApp లో order', town, d.nameAlt || T.te, d.hours].filter(Boolean);
+  const words = [T.en, service ? L('WhatsApp లో book చెయ్యి', 'Book on WhatsApp') : L('WhatsApp లో order', 'Order on WhatsApp'), town, EN ? d.about : (d.nameAlt || T.te), d.hours].filter(Boolean);
   const strip = words.length >= 3 ? `<div class="strip" aria-hidden="true"><div class="mq">${[...words, ...words].map((w) => `<span>${esc(w)}</span><i>✺</i>`).join('')}</div></div>` : '';
 
   // --- hero: owner's photo if they gave one, otherwise the drawings for their trade
@@ -58,7 +60,7 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
     : `<span class="eyebrow">${esc(T.en.toUpperCase())}${town ? ` · ${esc(town.toUpperCase())}` : ''}</span>`;
   const hero = `<section class="hero"><div class="hin">${badge}
 <h1>${esc(h1a)}${h1b ? `<br><em>${esc(h1b)}</em>` : ''}</h1>
-<p class="tel">${esc(d.nameAlt || d.about || T.te)}</p>
+${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : `<p class="tel">${esc(d.nameAlt || d.about || T.te)}</p>`}
 <div class="cta"><a class="b1" href="${esc(orderAll)}">${ic.wa}${service ? 'Book a visit' : 'Order now'}</a>${service
     ? `<a class="b2" href="tel:+91${esc(d.whatsapp)}">${ic.call}Call</a>`
     : (items.length ? `<a class="b2" href="#menu">Prices${ic.arrow}</a>` : '')}</div></div>${heroPic}</section>`;
@@ -70,7 +72,7 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   const facts = service ? [
     d.years ? [`${d.years} yrs`, 'experience'] : null,
     d.areas.length ? [`${d.areas.length} areas`, 'home visits'] : (d.area ? [esc(town || d.area), 'based in'] : null),
-    ['తెలుగు', 'Telugu · Hindi · English'],
+    EN ? null : ['తెలుగు', 'Telugu · Hindi · English'],
   ].filter(Boolean) : [];
   const factsHtml = facts.length > 1 ? `<div class="facts">${facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>` : '';
 
@@ -81,29 +83,29 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   let best = live.filter((it) => it.best);
   const flagged = best.length > 0;
   if (!flagged) best = live.filter((it) => it.price).slice(0, 4);
-  const bestHtml = !service && best.length >= 2 ? `<section class="sec"><div class="sh"><h2>Best <em>sellers</em></h2><span class="te">ఎక్కువ అమ్ముడయ్యేవి</span></div>
+  const bestHtml = !service && best.length >= 2 ? `<section class="sec"><div class="sh"><h2>Best <em>sellers</em></h2>${L('<span class="te">ఎక్కువ అమ్ముడయ్యేవి</span>', '')}</div>
 <div class="cards">${best.slice(0, 6).map((it, k) => `<article class="card" style="background:${p.cards[k % 4]}">${flagged ? '<span class="tag">Best seller</span>' : ''}${pic(it, k)}<h3>${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${price(it)}</span>${plusBtn(it)}</div></article>`).join('')}</div></section>` : '';
 
   // --- service: what I do
   const doTitle = { electrician: ['What I', 'fix'], repair: ['What we', 'fix'], tailor: ['What I', 'stitch'], beauty: ['Our', 'services'], tutor: ['My', 'classes'] }[d.type] || ['What I', 'do'];
-  const svcHtml = service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>${doTitle[0]} <em>${doTitle[1]}</em></h2><span class="te">నేను చేసే పనులు</span></div>
+  const svcHtml = service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>${doTitle[0]} <em>${doTitle[1]}</em></h2>${L('<span class="te">నేను చేసే పనులు</span>', '')}</div>
 <div class="grid">${items.map((it, k) => `<article class="svc${it.inStock ? '' : ' off'}" style="background:${p.cards[k % 4]}">${pic(it, k)}<h3>${esc(it.name)}</h3>${it.cat ? `<p class="cat">${esc(it.cat)}</p>` : ''}<div class="cp"><span class="pr">${it.inStock ? price(it) : 'Not now'}</span>${it.inStock ? plusBtn(it) : ''}</div></article>`).join('')}</div>
-${items.some((it) => it.unit === 'from') ? '<p class="note">Final price after seeing the work. · పని చూసాక ఫైనల్ ధర.</p>' : ''}</section>` : '';
+${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price after seeing the work. · పని చూసాక ఫైనల్ ధర.', 'Final price after seeing the work.')}</p>` : ''}</section>` : '';
 
   // --- owner's story
-  const storyHtml = d.story ? `<section class="story"><span class="eyebrow">OUR STORY · మా కథ</span><div class="sq">${d.owner && d.cover ? `<img class="face" src="/${esc(d.owner)}" alt="" width="84" height="84">` : ''}<p>“${esc(d.story)}”</p></div></section>` : '';
+  const storyHtml = d.story ? `<section class="story"><span class="eyebrow">${L('OUR STORY · మా కథ', 'OUR STORY')}</span><div class="sq">${d.owner && d.cover ? `<img class="face" src="/${esc(d.owner)}" alt="" width="84" height="84">` : ''}<p>“${esc(d.story)}”</p></div></section>` : '';
 
   // --- work photos
-  const galHtml = d.gallery.length ? `<section class="sec"><div class="sh"><h2>${service ? 'My' : 'Our'} <em>work</em></h2><span class="te">${service ? 'నా పని' : 'మా shop'}</span></div><div class="gal">${d.gallery.map((k) => `<img src="/${esc(k)}" alt="" loading="lazy" width="240" height="240">`).join('')}</div></section>` : '';
+  const galHtml = d.gallery.length ? `<section class="sec"><div class="sh"><h2>${service ? 'My' : 'Our'} <em>work</em></h2>${EN ? '' : `<span class="te">${service ? 'నా పని' : 'మా shop'}</span>`}</div><div class="gal">${d.gallery.map((k) => `<img src="/${esc(k)}" alt="" loading="lazy" width="240" height="240">`).join('')}</div></section>` : '';
 
   // --- shop: full menu with search for big lists
   const groups = [];
   for (const it of items) { let g = groups.find((x) => x.key === (it.cat || '')); if (!g) groups.push((g = { key: it.cat || '', items: [] })); g.items.push(it); }
   const named = groups.filter((g) => g.key).length > 1;
   const many = items.length > 12;
-  const menuRows = groups.map((g, gi) => `<div class="grp" id="s-${gi}">${named && g.key ? `<h3 class="gh">${esc(g.key)}</h3>` : ''}${g.items.map((it) => `<div class="row${it.inStock ? '' : ' sold'}" data-n="${esc(it.name.toLowerCase())}"><span class="rn">${esc(it.name)}${it.inStock ? '' : '<small>అయిపోయింది · Sold out</small>'}</span><span class="lead"></span><span class="rp">${price(it)}</span>${it.inStock ? plusBtn(it) : '<span class="add ghost"></span>'}</div>`).join('')}</div>`).join('');
-  const tools = many ? `<div class="tools"><input id="q" type="search" placeholder="వెతుకు · Search ${items.length} items" aria-label="Search items" autocomplete="off">${named ? `<nav class="chips" aria-label="Sections">${groups.map((g, gi) => (g.key ? `<a href="#s-${gi}">${esc(g.key)}</a>` : '')).join('')}</nav>` : ''}</div><p id="none" class="none" hidden>ఏమీ దొరకలే · Nothing found</p>` : '';
-  const menuHtml = !service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>The <em>menu</em></h2><span class="te">ధరలు</span></div>${tools}<div class="menu">${menuRows}</div></section>` : '';
+  const menuRows = groups.map((g, gi) => `<div class="grp" id="s-${gi}">${named && g.key ? `<h3 class="gh">${esc(g.key)}</h3>` : ''}${g.items.map((it) => `<div class="row${it.inStock ? '' : ' sold'}" data-n="${esc(it.name.toLowerCase())}"><span class="rn">${esc(it.name)}${it.inStock ? '' : `<small>${L('అయిపోయింది · Sold out', 'Sold out')}</small>`}</span><span class="lead"></span><span class="rp">${price(it)}</span>${it.inStock ? plusBtn(it) : '<span class="add ghost"></span>'}</div>`).join('')}</div>`).join('');
+  const tools = many ? `<div class="tools"><input id="q" type="search" placeholder="${L('వెతుకు · Search', 'Search')} ${items.length} items" aria-label="Search items" autocomplete="off">${named ? `<nav class="chips" aria-label="Sections">${groups.map((g, gi) => (g.key ? `<a href="#s-${gi}">${esc(g.key)}</a>` : '')).join('')}</nav>` : ''}</div><p id="none" class="none" hidden>${L('ఏమీ దొరకలే · Nothing found', 'Nothing found')}</p>` : '';
+  const menuHtml = !service && items.length ? `<section class="sec" id="menu"><div class="sh"><h2>The <em>menu</em></h2>${L('<span class="te">ధరలు</span>', '')}</div>${tools}<div class="menu">${menuRows}</div></section>` : '';
 
   // --- how it works
   const steps = service
@@ -113,10 +115,10 @@ ${items.some((it) => it.unit === 'from') ? '<p class="note">Final price after se
 
   // --- areas / visit card
   const areasHtml = service && (d.areas.length || d.area) ? `<section class="sec"><div class="sh"><h2>Areas I <em>come to</em></h2></div><div class="areas">${(d.areas.length ? d.areas : [d.area]).map((a, k) => `<span>${k === 0 ? ic.pin : ''}${esc(a)}</span>`).join('')}</div></section>` : '';
-  const timeHtml = service && d.hours ? `<section class="time"><b>Timings · సమయం</b><span>${esc(d.hours)}</span></section>` : '';
+  const timeHtml = service && d.hours ? `<section class="time"><b>${L('Timings · సమయం', 'Timings')}</b><span>${esc(d.hours)}</span></section>` : '';
   const visitHtml = !service && d.area ? `<section class="visit"><svg width="100%" height="140" viewBox="0 0 366 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="366" height="140" fill="${p.soft}"/><path d="M-10 36L380 64M-10 112L380 90M90-10L118 150M252-10L232 150" stroke="${p.cream}" stroke-width="14"/><path d="M-10 36L380 64" stroke="#fff" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/><circle cx="180" cy="72" r="22" fill="${p.hero}"/><path d="M180 56Q192 56 192 68Q192 78 180 92Q168 78 168 68Q168 56 180 56Z" fill="${p.cream}"/><circle cx="180" cy="68" r="5" fill="${p.hero}"/></svg><div class="vin"><b>${esc(d.area)}</b>${d.hours ? `<span>${esc(d.hours)}</span>` : ''}<a href="${esc(maps)}">Get directions${ic.arrow}</a></div></section>` : '';
 
-  const foot = `<footer><div class="big">${esc(d.name)}</div>${d.nameAlt ? `<div class="te2">${esc(d.nameAlt)}</div>` : ''}<a class="made" href="${esc(home)}">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>`;
+  const foot = `<footer><div class="big">${esc(d.name)}</div>${d.nameAlt && !EN ? `<div class="te2">${esc(d.nameAlt)}</div>` : ''}<a class="made" href="${esc(home)}">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>`;
 
   const bar = service
     ? `<nav class="bar" aria-label="Book"><div class="bin"><div class="bt"><small>${esc(T.en)}${town ? ` · ${esc(town)}` : ''}</small><b>${esc(d.name)}</b></div><a class="bc" href="tel:+91${esc(d.whatsapp)}" aria-label="Call">${ic.call}</a><a class="bs" href="${esc(orderAll)}">${ic.wa}Book</a></div></nav>`
@@ -135,7 +137,7 @@ if(!S&&bn)document.querySelector('.bt').addEventListener('click',()=>{for(const 
 const s=document.getElementById('q');if(s){const none=document.getElementById('none');s.addEventListener('input',()=>{const v=s.value.trim().toLowerCase();let n=0;document.querySelectorAll('.menu .row').forEach(r=>{const ok=!v||r.dataset.n.includes(v);r.hidden=!ok;if(ok)n++});document.querySelectorAll('.grp').forEach(g=>{g.hidden=!g.querySelector('.row:not([hidden])')});none.hidden=n>0})}
 paint()})()</script>`;
 
-  return `<!doctype html><html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  return `<!doctype html><html lang="${EN ? 'en' : 'te'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title><meta name="description" content="${esc([d.tagline || d.about, T.en, d.area].filter(Boolean).join(' · '))}">
 <meta name="theme-color" content="${p.cream}"><meta property="og:title" content="${esc(title)}">${d.cover && origin ? `<meta property="og:image" content="${esc(origin + '/' + d.cover)}">` : ''}
 ${FONT}<style>
@@ -159,7 +161,7 @@ em{font-style:italic;font-weight:500}
 .eyebrow{font-size:13px;letter-spacing:.15em;font-weight:600;color:var(--acc)}
 .badge{align-self:flex-start;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);padding:7px 12px;border-radius:16px;font-size:14px;font-weight:600}
 h1{margin:0;font-size:46px;line-height:1;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}h1 em{color:var(--acc)}
-.tel{margin:0;font:400 21px/1.4 'Tiro Telugu',serif}
+.tel{margin:0;font:400 21px/1.4 'Tiro Telugu',serif}.tel.en{font:400 19px/1.45 'Anek Telugu',sans-serif;opacity:.9}
 .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .cta a{height:52px;padding:0 20px;border-radius:26px;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;text-decoration:none}
 .b1{background:var(--cream);color:var(--hero)}.b2{border:1.5px solid rgba(255,255,255,.55);color:var(--cream)}
