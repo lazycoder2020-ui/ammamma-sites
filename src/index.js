@@ -199,7 +199,8 @@ async function shopPage(env, slug, poster, site) {
   const data = JSON.parse(row.data);
   if (poster) return html(renderPoster(row.slug, data, site), { csp: SHOP_CSP });
   const n = nonce();
-  return html(renderShop(row.slug, data, { origin: new URL(site).origin, nonce: n }), { csp: shopCsp(n), cache: 'no-cache' });
+  const home = env.BASE_DOMAIN && env.DOMAIN_LIVE === '1' ? `https://sites.${env.BASE_DOMAIN}/` : '/';
+  return html(renderShop(row.slug, data, { origin: new URL(site).origin, nonce: n, home }), { csp: shopCsp(n), cache: 'no-cache' });
 }
 
 export default {
@@ -235,7 +236,7 @@ export default {
       if (method === 'GET' && (path === '/' || path === '/new')) return page(BUILDER, env);
       if (method === 'GET' && path === '/app.css') return new Response(CSS, { headers: securityHeaders({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }) });
       if (method === 'GET' && path === '/health') return json({ ok: true });
-      if (method === 'GET' && path.startsWith('/fonts/')) { const r = await env.ASSETS.fetch(request); const out = new Response(r.body, r); out.headers.set('Cache-Control', 'public, max-age=31536000, immutable'); return out; }
+      if (method === 'GET' && path.startsWith('/fonts/')) { const r = await env.ASSETS.fetch(request); const out = new Response(r.body, r); out.headers.set('Cache-Control', 'public, max-age=31536000, immutable'); out.headers.set('Access-Control-Allow-Origin', '*'); return out; }
       if (method === 'GET' && path === '/favicon.ico') return new Response(null, { status: 204 });
 
       let m;

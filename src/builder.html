@@ -18,20 +18,30 @@
   const SUPPORT = app.dataset.support || '';
   const help = (te, en, note) => SUPPORT ? h('a', { class: 'help', href: `https://wa.me/${SUPPORT}?text=${encodeURIComponent('Ammamma Sites help 🙏' + (note ? ' · ' + note : ''))}`, target: '_blank', rel: 'noopener' }, h('span', { class: 'wa', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: te }), ' · ' + en)) : null;
   const TYPES = [
-    ['kirana', 'కిరాణా', 'Kirana', 'M4 9h16l-1.5 10h-13zM8 9V6a4 4 0 0 1 8 0v3'],
-    ['food', 'పచ్చళ్ళు, food', 'Pickles & food', 'M7 3h10v4H7zM6 7h12v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM9 12h6'],
-    ['tailor', 'టైలర్', 'Tailor', 'M6 4l12 16M18 4L6 20'],
-    ['mobile', 'మొబైల్ shop', 'Mobile shop', 'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2'],
-    ['beauty', 'బ్యూటీ parlour', 'Beauty parlour', 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z'],
-    ['other', 'ఇంకేదైనా', 'Other', 'M5 12h.01M12 12h.01M19 12h.01'],
+    ['kirana', 'కిరాణా', 'Kirana', 'M4 9h16l-1.5 10h-13zM8 9V6a4 4 0 0 1 8 0v3', 'shop'],
+    ['food', 'పచ్చళ్ళు, food', 'Pickles & food', 'M7 3h10v4H7zM6 7h12v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM9 12h6', 'shop'],
+    ['mobile', 'మొబైల్ shop', 'Mobile shop', 'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2', 'shop'],
+    ['clothes', 'బట్టల shop', 'Clothes', 'M8 3l-5 4 3 4 2-1v11h8V10l2 1 3-4-5-4a4 4 0 0 1-8 0z', 'shop'],
+    ['other', 'ఇంకేదైనా shop', 'Other shop', 'M5 12h.01M12 12h.01M19 12h.01', 'shop'],
+    ['electrician', 'ఎలక్ట్రీషియన్', 'Electrician', 'M13 2L4 14h7l-1 8 9-12h-7z', 'service'],
+    ['tailor', 'టైలర్', 'Tailor', 'M6 4l12 16M18 4L6 20', 'service'],
+    ['beauty', 'బ్యూటీ parlour', 'Beauty', 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z', 'service'],
+    ['tutor', 'ట్యూషన్', 'Tuition', 'M3 8l9-4 9 4-9 4zM7 10v5c3 2 7 2 10 0v-5', 'service'],
+    ['repair', 'రిపేర్', 'Repairs', 'M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3z', 'service'],
+    ['service', 'ఇంకేదైనా సేవ', 'Other service', 'M5 12h.01M12 12h.01M19 12h.01', 'service'],
   ];
-  const UNITS = [['kg', 'కిలో · kg'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['none', '—']];
+  const kindOf = (t) => (TYPES.find((x) => x[0] === t) || [])[4] || 'shop';
+  const isSvc = () => kindOf(S.d.type) === 'service';
+  const UNITS_SHOP = [['kg', 'కిలో · kg'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['dozen', 'డజన్ · dozen'], ['none', '—']];
+  const UNITS_SVC = [['from', 'నుంచి · from'], ['visit', 'ఒక్కసారికి · per visit'], ['hour', 'గంటకు · per hour'], ['month', 'నెలకు · per month'], ['piece', 'ఒక్కటి · each'], ['none', '—']];
+  const blankItem = () => ({ name: '', price: '', unit: isSvc() ? 'from' : 'kg', inStock: true, photo: '' });
   const LISTS = {{LISTS}};
-  const STEPS = ['welcome', 'type', 'name', 'items', 'whatsapp', 'place', 'cover', 'pin', 'pin2', 'preview', 'done'];
+  const STEPS = ['welcome', 'type', 'name', 'items', 'whatsapp', 'place', 'more', 'cover', 'pin', 'pin2', 'preview', 'done'];
+  const at = (name) => STEPS.indexOf(name);
 
-  const EMPTY = () => ({ type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true });
+  const EMPTY = () => ({ type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true, tagline: '', story: '', years: '', areas: [], gallery: [] });
   let S = { step: 0, d: EMPTY(), pin: '', pin2: '', result: null };
-  try { const saved = JSON.parse(localStorage.getItem('as-draft') || 'null'); if (saved && saved.d) S = { ...S, d: { ...S.d, ...saved.d }, step: saved.step && saved.step < 7 ? saved.step : 0 }; } catch (e) {}
+  try { const saved = JSON.parse(localStorage.getItem('as-draft') || 'null'); if (saved && saved.d) S = { ...S, d: { ...S.d, ...saved.d }, step: saved.step && saved.step < at('pin') ? saved.step : 0 }; } catch (e) {}
   const save = () => { try { localStorage.setItem('as-draft', JSON.stringify({ d: S.d, step: S.step })); } catch (e) {} };
 
   const h = (tag, attrs = {}, ...kids) => {
@@ -56,16 +66,17 @@
   window.addEventListener('popstate', (e) => {
     if (e.state && e.state.sheet) return;
     const n = e.state && typeof e.state.as === 'number' ? e.state.as : 0;
-    if (S.result && n < 10) { S.result = null; S.d = EMPTY(); history.replaceState({ as: 0, i: 0 }, ''); return show(0); }
-    show(Math.min(n, S.step === 10 ? 10 : 9));
+    if (S.result && n < at('done')) { S.result = null; S.d = EMPTY(); history.replaceState({ as: 0, i: 0 }, ''); return show(0); }
+    show(Math.min(n, S.step === at('done') ? at('done') : at('preview')));
   });
   const msgBox = h('div', { class: 'msg bad', role: 'alert', hidden: true });
   const say = (te, en) => { msgBox.hidden = false; msgBox.textContent = `${te} · ${en}`; };
   const head = (te, en) => h('div', {}, h('h1', { text: te }), h('div', { class: 'sub', text: en }));
   const top = () => {
     const i = S.step;
-    const dots = h('div', { class: 'dots', 'aria-label': `Step ${i} of 8` });
-    for (let k = 1; k <= 8; k++) dots.append(h('i', { class: k === i ? 'on' : k < i ? 'done' : '' }));
+    const N = at('pin2');
+    const dots = h('div', { class: 'dots', 'aria-label': `Step ${i} of ${N}` });
+    for (let k = 1; k <= N; k++) dots.append(h('i', { class: k === i ? 'on' : k < i ? 'done' : '' }));
     return h('div', { class: 'top' }, h('button', { class: 'back', type: 'button', on: { click: back } }, '‹ వెనక్కి / Back'), dots);
   };
   const next = (te, en, fn, disabled) => h('button', { class: 'cta', type: 'button', disabled, on: { click: fn } }, h('b', { text: te }), h('small', { text: en }));
@@ -111,47 +122,57 @@
           ...[['WhatsApp order button', 'Customers order in one tap'], ['Prices నువ్వే మార్చుకో', 'Change prices anytime'], ['QR poster', 'Print it for your counter'], ['Safe', 'Nothing to hack']]
             .map(([a, b]) => h('li', { style: 'display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #DAD5C7' }, h('b', { style: 'font-weight:600', text: a }), h('span', { style: 'color:#5F6A5A;text-align:right', text: b })))),
         h('div', { class: 'grow' }),
-        next('మొదలు పెట్టు', 'Start', () => go(1)),
+        next('మొదలు పెట్టు', 'Start', () => go(at('type'))),
         help('సహాయం కావాలా?', 'Need help? WhatsApp us'),
       ];
     },
     type() {
-      const tiles = h('div', { class: 'tiles' });
-      for (const [id, te, en, ic] of TYPES) {
-        tiles.append(h('button', { class: 'tile' + (S.d.type === id ? ' on' : ''), type: 'button', 'aria-pressed': String(S.d.type === id), on: { click: () => { S.d.type = id; render(); } } }, svg(ic), h('b', { text: te }), h('span', { text: en })));
-      }
-      return [top(), head('నీ shop ఏది?', 'What kind of shop is it?'), tiles, h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => go(2))];
+      const group = (kind) => {
+        const tiles = h('div', { class: 'tiles' });
+        for (const [id, te, en, ic, k] of TYPES) if (k === kind) {
+          tiles.append(h('button', { class: 'tile' + (S.d.type === id ? ' on' : ''), type: 'button', 'aria-pressed': String(S.d.type === id), on: { click: () => {
+            const was = isSvc(); S.d.type = id;
+            if (was !== isSvc()) S.d.items.forEach((it) => { if (!it.name.trim() || (isSvc() ? ['kg', 'litre', 'packet', 'dozen'] : ['from', 'visit', 'hour', 'month']).includes(it.unit)) it.unit = blankItem().unit; });
+            save(); render(); } } }, svg(ic), h('b', { text: te }), h('span', { text: en })));
+        }
+        return tiles;
+      };
+      return [top(), head('నువ్వు ఏం చేస్తవ్?', 'What do you do?'),
+        h('div', { class: 'ghead' }, h('b', { text: 'అమ్ముతా' }), ' · I sell things'), group('shop'),
+        h('div', { class: 'ghead' }, h('b', { text: 'సేవ చేస్తా' }), ' · I do a service'), group('service'),
+        h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => go(at('name')))];
     },
     name() {
-      const a = h('input', { id: 'nm', autocomplete: 'organization', maxlength: 60, placeholder: 'Lakshmi Pickles' }); a.value = S.d.name;
-      const b = h('input', { id: 'na', maxlength: 60, placeholder: 'లక్ష్మి పచ్చళ్ళు' }); b.value = S.d.nameAlt;
-      return [top(), head('నీ shop పేరు ఏంటి?', "What is your shop's name?"),
+      const a = h('input', { id: 'nm', autocomplete: 'organization', maxlength: 60, placeholder: isSvc() ? 'Ravi Electricals' : 'Lakshmi Pickles' }); a.value = S.d.name;
+      const b = h('input', { id: 'na', maxlength: 60, placeholder: isSvc() ? 'రవి ఎలక్ట్రికల్స్' : 'లక్ష్మి పచ్చళ్ళు' }); b.value = S.d.nameAlt;
+      return [top(), head(isSvc() ? 'నీ పని పేరు ఏంటి?' : 'నీ shop పేరు ఏంటి?', isSvc() ? 'Your business name (or your own name)' : "What is your shop's name?"),
         h('div', {}, h('label', { for: 'nm', text: 'English లో · In English' }), a),
         h('div', {}, h('label', { for: 'na', text: 'తెలుగులో (optional) · In Telugu' }), b),
         h('div', { class: 'card hint', text: 'Type చేయలేవా? Keyboard లో mic నొక్కి చెప్పు. · Tap the mic on your keyboard and speak.' }),
         msgBox, h('div', { class: 'grow' }),
-        next('తర్వాత', 'Next', () => { S.d.name = a.value.trim(); S.d.nameAlt = b.value.trim(); if (S.d.name.length < 2) return say('షాప్ పేరు రాయి', 'Please write the shop name'); go(3); })];
+        next('తర్వాత', 'Next', () => { S.d.name = a.value.trim(); S.d.nameAlt = b.value.trim(); if (S.d.name.length < 2) return say('షాప్ పేరు రాయి', 'Please write the shop name'); go(at('items')); })];
     },
     items() {
       const list = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
-      const onAdd = (got) => { S.d.items = AS.merge(S.d.items.filter((x) => x.name.trim()), got); if (!S.d.items.length) S.d.items = [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }]; save(); render(); };
+      const onAdd = (got) => { S.d.items = AS.merge(S.d.items.filter((x) => x.name.trim()), got); if (!S.d.items.length) S.d.items = [blankItem()]; save(); render(); };
       const tools = AS.bar({ type: S.d.type, items: () => S.d.items, onAdd, lists: LISTS });
       S.d.items.forEach((it, i) => {
-        const n = h('input', { 'aria-label': `Item ${i + 1} name`, maxlength: 50, placeholder: 'ఆవకాయ / Mango pickle' }); n.value = it.name;
+        const n = h('input', { 'aria-label': `Item ${i + 1} name`, maxlength: 50, placeholder: isSvc() ? 'Fan fitting / AC service' : 'ఆవకాయ / Mango pickle' }); n.value = it.name;
         n.addEventListener('input', () => { it.name = n.value; save(); });
         const p = h('input', { 'aria-label': `Item ${i + 1} price`, inputmode: 'numeric', maxlength: 6, placeholder: '₹' }); p.value = it.price;
         p.addEventListener('input', () => { p.value = p.value.replace(/\D/g, ''); it.price = p.value; save(); });
-        const u = h('select', { 'aria-label': `Item ${i + 1} price per` }); for (const [v, l] of UNITS) { const o = h('option', { value: v, text: l }); if (it.unit === v) o.selected = true; u.append(o); }
+        const u = h('select', { 'aria-label': `Item ${i + 1} price per` }); for (const [v, l] of (isSvc() ? UNITS_SVC : UNITS_SHOP)) { const o = h('option', { value: v, text: l }); if (it.unit === v) o.selected = true; u.append(o); }
         u.addEventListener('change', () => { it.unit = u.value; save(); });
         const ph = h('button', { class: 'icon', type: 'button', 'aria-label': 'Add item photo', on: { click: () => pickPhoto((k) => { it.photo = k; save(); render(); }) } });
         if (it.photo) ph.append(h('img', { src: '/' + it.photo, alt: '' })); else ph.append(svg('M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 22));
         const del = h('button', { class: 'del', type: 'button', text: 'తీసేయ్ · Remove', on: { click: () => { S.d.items.splice(i, 1); save(); render(); } } });
-        list.append(h('div', { class: 'item' }, n, p, h('div', { class: 'row2' }, ph, u, del)));
+        const star = h('button', { class: 'star' + (it.best ? ' on' : ''), type: 'button', 'aria-pressed': String(!!it.best), 'aria-label': 'Best seller', text: it.best ? '★ Best' : '☆ Best', on: { click: () => { it.best = !it.best; save(); render(); } } });
+        list.append(h('div', { class: 'item' }, n, p, h('div', { class: 'row2' }, ph, u, isSvc() ? null : star, del)));
       });
       const count = S.d.items.filter((x) => x.name.trim()).length;
-      return [top(), head('ఏం అమ్ముతవ్?', 'What do you sell? (prices optional)'), tools, count > 1 ? h('div', { class: 'count', text: `${count} items` }) : null, list,
-        h('button', { class: 'add', type: 'button', on: { click: () => { S.d.items.push({ name: '', price: '', unit: 'kg', inStock: true, photo: '' }); save(); render(); } } }, '+ ఇంకో item · Add item'),
-        h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => { S.d.items = S.d.items.filter((x) => x.name.trim()); if (!S.d.items.length) S.d.items = [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }]; go(4); })];
+      return [top(), head(isSvc() ? 'ఏం పనులు చేస్తవ్?' : 'ఏం అమ్ముతవ్?', isSvc() ? 'What work do you do? (prices optional)' : 'What do you sell? Tap ☆ for best sellers'), tools, count > 1 ? h('div', { class: 'count', text: `${count} items` }) : null, list,
+        h('button', { class: 'add', type: 'button', on: { click: () => { S.d.items.push(blankItem()); save(); render(); } } }, '+ ఇంకో item · Add item'),
+        h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => { S.d.items = S.d.items.filter((x) => x.name.trim()); if (!S.d.items.length) S.d.items = [blankItem()]; go(at('whatsapp')); })];
     },
     whatsapp() {
       const w = h('input', { id: 'wa', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: 10, placeholder: '98765 43210' }); w.value = S.d.whatsapp;
@@ -159,28 +180,49 @@
         h('div', {}, h('label', { for: 'wa', text: '10 అంకెలు · 10 digits' }), w),
         h('div', { class: 'card hint', text: 'Customers order ఈ number కే వస్తయ్. Call కూడా ఇదే. · Orders and calls come to this number.' }),
         msgBox, h('div', { class: 'grow' }),
-        next('తర్వాత', 'Next', () => { const v = w.value.replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(v)) return say('10 అంకెల number రాయి', 'Please enter a 10-digit mobile number'); S.d.whatsapp = v; go(5); })];
+        next('తర్వాత', 'Next', () => { const v = w.value.replace(/\D/g, ''); if (!/^[6-9]\d{9}$/.test(v)) return say('10 అంకెల number రాయి', 'Please enter a 10-digit mobile number'); S.d.whatsapp = v; go(at('place')); })];
     },
     place() {
       const a = h('input', { id: 'ar', maxlength: 80, placeholder: 'Main road, Jagtial' }); a.value = S.d.area;
       const t = h('input', { id: 'hr', maxlength: 60, placeholder: '9 AM – 8 PM, Sunday holiday' }); t.value = S.d.hours;
       const ab = h('textarea', { id: 'ab', maxlength: 200, placeholder: 'ఇంట్లో చేసిన పచ్చళ్ళు, 20 ఏళ్ల నుంచి · Homemade since 2005' }); ab.value = S.d.about;
-      return [top(), head('Shop ఎక్కడ? ఎప్పుడు?', 'Where and when are you open?'),
+      return [top(), head(isSvc() ? 'ఎక్కడ ఉంటవ్? ఎప్పుడు?' : 'Shop ఎక్కడ? ఎప్పుడు?', isSvc() ? 'Where are you based, and when do you work?' : 'Where and when are you open?'),
         h('div', {}, h('label', { for: 'ar', text: 'ఊరు · Village or area' }), a),
         h('div', {}, h('label', { for: 'hr', text: 'సమయం · Timings' }), t),
         h('div', {}, h('label', { for: 'ab', text: 'నీ shop గురించి ఒక line (optional) · One line about your shop' }), ab),
-        h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => { S.d.area = a.value.trim(); S.d.hours = t.value.trim(); S.d.about = ab.value.trim(); go(6); })];
+        h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => { S.d.area = a.value.trim(); S.d.hours = t.value.trim(); S.d.about = ab.value.trim(); go(at('more')); })];
+    },
+    more() {
+      const tg = h('input', { id: 'tg', maxlength: 70, placeholder: isSvc() ? "Power cut? Fan stopped? I'll fix it." : 'Homemade taste. In a jar.' }); tg.value = S.d.tagline || '';
+      const st = h('textarea', { id: 'st', maxlength: 400, placeholder: isSvc() ? 'I have been doing electrical work in Jagtial for 12 years…' : 'Every jar is made the way my mother taught me…' }); st.value = S.d.story || '';
+      const yr = h('input', { id: 'yr', inputmode: 'numeric', maxlength: 2, placeholder: '12' }); yr.value = S.d.years || '';
+      yr.addEventListener('input', () => { yr.value = yr.value.replace(/\D/g, ''); });
+      const ar = h('input', { id: 'arz', maxlength: 300, placeholder: 'Jagtial, Metpally, Korutla' }); ar.value = (S.d.areas || []).join(', ');
+      return [top(), head('నీ గురించి కొంచెం', 'A little about you (all optional)'),
+        h('div', {}, h('label', { for: 'tg', text: 'పెద్ద అక్షరాల line · Big headline' }), tg),
+        h('div', {}, h('label', { for: 'st', text: 'నీ కథ · Your story, in your words' }), st),
+        isSvc() ? h('div', {}, h('label', { for: 'yr', text: 'ఎన్ని ఏళ్ల అనుభవం · Years of experience' }), yr) : null,
+        isSvc() ? h('div', {}, h('label', { for: 'arz', text: 'ఏ ఊర్లకు వస్తవ్? · Areas you go to (comma between)' }), ar) : null,
+        h('div', { class: 'card hint', text: 'ఖాళీ వదిలేసినా పర్వాలేదు, మేము మంచి line పెడతాం. · Leave blank and we use a good default.' }),
+        h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => {
+          S.d.tagline = tg.value.trim(); S.d.story = st.value.trim(); S.d.years = yr.value;
+          S.d.areas = ar.value.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 12); go(at('cover'));
+        })];
     },
     cover() {
       const box = h('button', { class: 'photo', type: 'button', on: { click: () => pickPhoto((k) => { S.d.cover = k; save(); render(); }) } });
       if (S.d.cover) box.append(h('img', { src: '/' + S.d.cover, alt: 'Shop photo' }));
       else box.append(svg('M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 44, '#6B5B4B'), h('b', { text: 'తియ్యి · Tap to add' }));
-      return [top(), head('నీ shop photo', 'A photo of your shop (optional)'), box,
+      const gal = h('div', { class: 'gal' });
+      (S.d.gallery || []).forEach((k, gi) => gal.append(h('button', { class: 'gimg', type: 'button', 'aria-label': 'Remove photo', on: { click: () => { S.d.gallery.splice(gi, 1); save(); render(); } } }, h('img', { src: '/' + k, alt: '' }), h('span', { text: '✕' }))));
+      if ((S.d.gallery || []).length < 8) gal.append(h('button', { class: 'gadd', type: 'button', on: { click: () => pickPhoto((k) => { S.d.gallery = [...(S.d.gallery || []), k]; save(); render(); }) } }, '+'));
+      return [top(), head(isSvc() ? 'నీ photo' : 'నీ shop photo', isSvc() ? 'Your photo or your best work (optional)' : 'A photo of your shop (optional)'), box,
+        h('label', { text: isSvc() ? 'నీ పని photos · Photos of your work' : 'ఇంకా photos · More photos' }), gal,
         h('div', { class: 'hint', text: 'Photo లో location ఉండదు, మేము తీసేస్తాం. · We remove location data from photos.' }),
-        msgBox, h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => go(7))];
+        msgBox, h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => go(at('pin')))];
     },
-    pin() { return pinScreen('pin', 'Edit చేయడానికి PIN పెట్టు', 'Set a 4-digit PIN to edit later', () => go(8)); },
-    pin2() { return pinScreen('pin2', 'అదే PIN మళ్ళీ', 'Enter the same PIN again', () => { if (S.pin2 !== S.pin) { S.pin = ''; S.pin2 = ''; go(7); return say('రెండు PIN లు కలవలే, మళ్ళీ పెట్టు', 'PINs did not match, set it again'); } go(9); }); },
+    pin() { return pinScreen('pin', 'Edit చేయడానికి PIN పెట్టు', 'Set a 4-digit PIN to edit later', () => go(at('pin2'))); },
+    pin2() { return pinScreen('pin2', 'అదే PIN మళ్ళీ', 'Enter the same PIN again', () => { if (S.pin2 !== S.pin) { S.pin = ''; S.pin2 = ''; go(at('pin')); return say('రెండు PIN లు కలవలే, మళ్ళీ పెట్టు', 'PINs did not match, set it again'); } go(at('preview')); }); },
     preview() {
       const frame = h('iframe', { class: 'pv', title: 'Preview of your website', sandbox: '' });
       fetch('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: S.d }) })
@@ -197,7 +239,7 @@
           if (!o.ok) { make.disabled = false; return say(o.te, o.en); }
           S.result = o; S.pin = ''; S.pin2 = '';
           try { localStorage.removeItem('as-draft'); } catch (e) {}
-          go(10);
+          go(at('done'));
         } catch (e) { make.disabled = false; say('Internet చూడు, మళ్ళీ try చెయ్యి', 'Check your internet and try again'); }
       });
       return [top(), head('ఇలా కనిపిస్తది', 'This is how it will look'), frame, ts, msgBox, make];

@@ -1,17 +1,24 @@
 // Shop data: the only shape we ever store. Everything is plain text; nothing the
 // owner types is ever treated as HTML or code.
 
+// kind: 'shop' sells things (basket + order), 'service' does work (book a visit).
 export const TYPES = {
-  kirana: { te: 'కిరాణా', en: 'Kirana', theme: 'green' },
-  food: { te: 'పచ్చళ్ళు, food', en: 'Pickles & food', theme: 'turmeric' },
-  tailor: { te: 'టైలర్', en: 'Tailor', theme: 'indigo' },
-  mobile: { te: 'మొబైల్ shop', en: 'Mobile shop', theme: 'blue' },
-  beauty: { te: 'బ్యూటీ parlour', en: 'Beauty parlour', theme: 'rose' },
-  other: { te: 'ఇంకేదైనా', en: 'Other', theme: 'green' },
+  kirana: { te: 'కిరాణా', en: 'Kirana store', kind: 'shop' },
+  food: { te: 'పచ్చళ్ళు, food', en: 'Pickles & food', kind: 'shop' },
+  mobile: { te: 'మొబైల్ shop', en: 'Mobile shop', kind: 'shop' },
+  clothes: { te: 'బట్టల shop', en: 'Clothes shop', kind: 'shop' },
+  other: { te: 'ఇంకేదైనా shop', en: 'Shop', kind: 'shop' },
+  electrician: { te: 'ఎలక్ట్రీషియన్', en: 'Electrician', kind: 'service' },
+  tailor: { te: 'టైలర్', en: 'Tailor', kind: 'service' },
+  beauty: { te: 'బ్యూటీ parlour', en: 'Beauty parlour', kind: 'service' },
+  tutor: { te: 'ట్యూషన్', en: 'Tuition', kind: 'service' },
+  repair: { te: 'రిపేర్', en: 'Repairs', kind: 'service' },
+  service: { te: 'ఇంకేదైనా సేవ', en: 'Service', kind: 'service' },
 };
 
 export const UNITS = {
-  kg: 'కిలో · kg', piece: 'ఒక్కటి · piece', packet: 'ప్యాకెట్ · packet', litre: 'లీటర్ · litre', none: '',
+  kg: 'కిలో · kg', piece: 'ఒక్కటి · piece', packet: 'ప్యాకెట్ · packet', litre: 'లీటర్ · litre', dozen: 'డజన్ · dozen',
+  from: 'నుంచి · from', visit: 'ఒక్కసారికి · per visit', hour: 'గంటకు · per hour', month: 'నెలకు · per month', none: '',
 };
 
 // Scam and spam words. A shop site never needs these; we refuse them.
@@ -50,10 +57,15 @@ export function validate(input) {
     inStock: it?.inStock !== false,
     photo: PHOTO_KEY.test(it?.photo || '') ? it.photo : '',
     cat: clean(it?.cat, 30),
+    best: it?.best === true,
   })).filter((it) => it.name.length > 0);
+  const areas = (Array.isArray(d.areas) ? d.areas : []).map((a) => clean(a, 30)).filter(Boolean).slice(0, 12);
+  const gallery = (Array.isArray(d.gallery) ? d.gallery : []).filter((k) => PHOTO_KEY.test(k || '')).slice(0, 8);
+  const years = Math.max(0, Math.min(80, parseInt(d.years, 10) || 0));
   const out = {
-    v: 1,
+    v: 2,
     type,
+    kind: TYPES[type].kind,
     name,
     nameAlt: clean(d.nameAlt, 60),
     area: clean(d.area, 80),
@@ -62,6 +74,12 @@ export function validate(input) {
     whatsapp,
     open: d.open !== false,
     cover: PHOTO_KEY.test(d.cover || '') ? d.cover : '',
+    owner: PHOTO_KEY.test(d.owner || '') ? d.owner : '',
+    tagline: clean(d.tagline, 70),
+    story: clean(d.story, 400),
+    years,
+    areas,
+    gallery,
     items,
   };
   return { ok: true, data: out };

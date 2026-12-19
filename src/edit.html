@@ -22,7 +22,9 @@
   if (token) history.replaceState(null, '', location.pathname);
   const LISTS = {{LISTS}};
   let q = '';
-  const UNITS = [['kg', 'కిలో · kg'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['none', '—']];
+  const UNITS_SHOP = [['kg', 'కిలో · kg'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['dozen', 'డజన్ · dozen'], ['none', '—']];
+  const UNITS_SVC = [['from', 'నుంచి · from'], ['visit', 'ఒక్కసారికి · per visit'], ['hour', 'గంటకు · per hour'], ['month', 'నెలకు · per month'], ['piece', 'ఒక్కటి · each'], ['none', '—']];
+  const SERVICE_TYPES = ['electrician', 'tailor', 'beauty', 'tutor', 'repair', 'service'];
   let pin = '', data = null, saved = false;
 
   const h = (tag, attrs = {}, ...kids) => {
@@ -98,7 +100,7 @@
       const n = h('input', { 'aria-label': `Item ${i + 1} name`, maxlength: 50 }); n.value = it.name; n.addEventListener('input', () => { it.name = n.value; dirty(); });
       const p = h('input', { 'aria-label': `Item ${i + 1} price`, inputmode: 'numeric', maxlength: 6, placeholder: '₹' }); p.value = it.price;
       p.addEventListener('input', () => { p.value = p.value.replace(/\D/g, ''); it.price = p.value; dirty(); });
-      const u = h('select', { 'aria-label': `Item ${i + 1} price per` }); for (const [v, l] of UNITS) { const o = h('option', { value: v, text: l }); if (it.unit === v) o.selected = true; u.append(o); }
+      const u = h('select', { 'aria-label': `Item ${i + 1} price per` }); for (const [v, l] of (SERVICE_TYPES.includes(data.type) ? UNITS_SVC : UNITS_SHOP)) { const o = h('option', { value: v, text: l }); if (it.unit === v) o.selected = true; u.append(o); }
       u.addEventListener('change', () => { it.unit = u.value; dirty(); });
       const st = h('button', { class: 'stock' + (it.inStock ? '' : ' out'), type: 'button', text: it.inStock ? 'ఉంది · In stock' : 'అయిపోయింది · Sold out', on: { click: () => { it.inStock = !it.inStock; dirty(); editScreen(); } } });
       const ph = h('button', { class: 'icon', type: 'button', 'aria-label': 'Change item photo', on: { click: () => addPhoto((k) => { it.photo = k; dirty(); editScreen(); }) } });
@@ -119,7 +121,7 @@
       h('div', { class: 'top' }, h('div', {}, h('h1', { style: 'font-size:24px', text: data.name }), h('div', { class: 'sub', text: 'నీ items · Your items' })),
         h('a', { class: 'ghost', href: '/s/' + slug, target: '_blank', rel: 'noopener', text: 'Site చూడు' })),
       openBtn, tools, search, list,
-      h('button', { class: 'add', type: 'button', on: { click: () => { data.items.push({ name: '', price: '', unit: 'kg', inStock: true, photo: '' }); dirty(); editScreen(); } } }, '+ కొత్త item · Add item'),
+      h('button', { class: 'add', type: 'button', on: { click: () => { data.items.push({ name: '', price: '', unit: SERVICE_TYPES.includes(data.type) ? 'from' : 'kg', inStock: true, photo: '' }); dirty(); editScreen(); } } }, '+ కొత్త item · Add item'),
       h('div', { class: 'grow' }), msg, okBox, saveBtn, help('సహాయం కావాలా?', 'Need help? WhatsApp us', slug));
   }
 

@@ -21,14 +21,33 @@ export const LISTS = {
     ...K('Services', 'none', ['Recharge', 'Screen replacement', 'Battery replacement', 'Software update', 'Phone repair']),
   ],
   tailor: [
-    ...K('Ladies', 'piece', ['Blouse stitching', 'Churidar stitching', 'Saree fall & pico', 'Lehenga stitching', 'Alteration']),
-    ...K('Gents', 'piece', ['Shirt stitching', 'Pant stitching', 'Kurta stitching', 'Alteration']),
-    ...K('Kids', 'piece', ['Kids frock', 'School uniform']),
+    ...K('Ladies', 'from', ['Blouse stitching', 'Churidar stitching', 'Saree fall & pico', 'Lehenga stitching', 'Alteration']),
+    ...K('Gents', 'from', ['Shirt stitching', 'Pant stitching', 'Kurta stitching', 'Alteration']),
+    ...K('Kids', 'from', ['Kids frock', 'School uniform']),
   ],
   beauty: [
-    ...K('Hair', 'none', ['Hair cut', 'Hair spa', 'Hair colour', 'Straightening']),
-    ...K('Face', 'none', ['Threading', 'Facial', 'Clean-up', 'Waxing']),
-    ...K('Bridal', 'none', ['Bridal makeup', 'Party makeup', 'Mehendi', 'Saree draping']),
+    ...K('Hair', 'from', ['Hair cut', 'Hair spa', 'Hair colour', 'Straightening']),
+    ...K('Face', 'from', ['Threading', 'Facial', 'Clean-up', 'Waxing']),
+    ...K('Bridal', 'from', ['Bridal makeup', 'Party makeup', 'Mehendi', 'Saree draping']),
   ],
+  clothes: [
+    ...K('Ladies', 'piece', ['Sarees', 'Kurtis', 'Dress materials', 'Lehengas', 'Leggings', 'Nighties']),
+    ...K('Gents', 'piece', ['Shirts', 'T-shirts', 'Pants', 'Jeans', 'Lungis', 'Kurtas']),
+    ...K('Kids', 'piece', ['Kids frocks', 'Kids shirts', 'School uniforms']),
+  ],
+  electrician: [
+    ...K('Fittings', 'from', ['Fan fitting', 'Light fitting', 'Switch board', 'Geyser fitting', 'Doorbell']),
+    ...K('Repairs', 'from', ['Fan repair', 'Wiring fault', 'Short circuit', 'MCB / fuse', 'Inverter repair']),
+    ...K('AC', 'from', ['AC service', 'AC gas filling', 'AC installation']),
+  ],
+  tutor: [
+    ...K('Classes', 'month', ['1st – 5th class', '6th – 8th class', '9th – 10th class', 'Inter (MPC/BiPC)']),
+    ...K('Subjects', 'month', ['Maths', 'Science', 'English', 'Spoken English', 'Hindi', 'Computer basics']),
+  ],
+  repair: [
+    ...K('Vehicles', 'from', ['Bike service', 'Puncture', 'Oil change', 'Battery check', 'Auto repair']),
+    ...K('Home', 'from', ['TV repair', 'Fridge repair', 'Washing machine repair', 'Mixer repair', 'Water motor repair']),
+  ],
+  service: [],
   other: [],
 };

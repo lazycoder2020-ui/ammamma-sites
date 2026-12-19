@@ -3,7 +3,7 @@
 
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const WHISPER = '@cf/openai/whisper-large-v3-turbo';
-const UNITS = ['kg', 'piece', 'packet', 'litre', 'none'];
+const UNITS = ['kg', 'piece', 'packet', 'litre', 'dozen', 'from', 'visit', 'hour', 'month', 'none'];
 
 const SCHEMA = {
   type: 'object',
@@ -31,7 +31,7 @@ Rules:
 - One entry per product mentioned. Never invent products or prices that were not said.
 - name: the product as the owner said it. If they said it in Telugu, write it in Telugu script and add " · " plus the common English name when you are sure of it (for example "ఆవకాయ · Mango pickle"). If they said it in English, keep English. Keep brand names. Max 50 characters.
 - price: whole rupees as digits only, for example "180". Convert Telugu or English number words: నూట ఎనభై = 180, రెండు వందలు = 200, యాభై = 50, వెయ్యి = 1000, పదిహేను వందలు = 1500. If no price was said, use "".
-- unit: "kg" for kilo/kg/కిలో, "litre" for litre/లీటర్/liter, "packet" for packet/ప్యాకెట్/pack, "piece" for piece/ఒక్కటి/each/dozen counted items, otherwise "none". Half kilo prices stay as said, unit "none", and add "(½ kg)" to the name.
+- unit: "kg" for kilo/kg/కిలో, "litre" for litre/లీటర్/liter, "packet" for packet/ప్యాకెట్/pack, "piece" for piece/ఒక్కటి/each/dozen counted items, for services: "from" when the price is a starting price (నుంచి, starting, from), "visit" per visit, "hour" per hour, "month" per month (tuition fees); otherwise "none". Half kilo prices stay as said, unit "none", and add "(½ kg)" to the name.
 - cat: a short English section name grouping similar products, for example "Rice & grains", "Dals", "Oils", "Spices", "Pickles", "Snacks", "Soaps & care", "Phones", "Accessories", "Services". Use the same section name for similar items.
 Return only JSON matching the schema.`;
 
