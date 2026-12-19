@@ -29,7 +29,7 @@ BASE_DOMAIN = "annamboxtechnologies.com"
 OLD_DOMAINS = "annambox.com"
 DOMAIN_LIVE = "1"
 SITE_NAME = "Ammamma Sites"
-# TURNSTILE_SITEKEY = ""   # set to turn on the human check
+TURNSTILE_SITEKEY = "0x4AAAAAAG34OxRd8vWJb4yY"   # public; the secret is set in the dashboard
 # Secrets (set with `wrangler secret put`): ADMIN_TOKEN, TURNSTILE_SECRET
 
 [assets]

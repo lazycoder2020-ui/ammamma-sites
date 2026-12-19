@@ -40,15 +40,18 @@ const readJson = async (request, max = 160 * 1024) => {
 
 const goodPin = (pin) => /^\d{4}$/.test(pin) && !/^(\d)\1{3}$/.test(pin) && !['1234', '4321', '0123', '9876'].includes(pin);
 
-async function uniqueSlug(env, name) {
+async function uniqueSlug(env, name, area) {
   let base = slugFrom(name);
   if (RESERVED.has(base)) base = `${base}-shop`;
-  const tries = base ? [base, `${base}-2`, `${base}-3`, `${base}-${randomToken(3).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`] : [];
+  const town = slugFrom(area || '').slice(0, 9).replace(/-+$/, '');
+  const rand = () => randomToken(3).toLowerCase().replace(/[^a-z0-9]/g, 'x');
+  // Same name twice: add the town first (lakshmi-pickles-jagtial), numbers only after that.
+  const tries = base ? [base, town && `${base}-${town}`, `${base}-2`, town && `${base}-${town}-2`, `${base}-3`, `${base}-${rand()}`].filter(Boolean) : [];
   for (const s of tries) {
     const hit = await env.DB.prepare('SELECT 1 FROM shops WHERE slug = ?').bind(s).first();
     if (!hit) return s;
   }
-  return `shop-${randomToken(4).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`;
+  return `shop-${rand()}`;
 }
 
 async function loadShop(env, slug) {
@@ -131,8 +134,15 @@ const api = {
     const pin = String(body.pin || '');
     if (!goodPin(pin)) return err('pin', 'PIN 4 అంకెలు, 1111 / 1234 లాంటివి వద్దు', 'PIN must be 4 digits, not too simple');
     const ip = await clientKey(request);
+    // The same owner making the same shop again gets their existing link, not a copy.
+    const mine = await env.DB.prepare("SELECT slug FROM shops WHERE status = 'live' AND json_extract(data, '$.whatsapp') = ? AND lower(json_extract(data, '$.name')) = lower(?) LIMIT 1")
+      .bind(v.data.whatsapp, v.data.name).first();
+    if (mine) {
+      const link = shopUrl(env, new URL(request.url).origin, mine.slug).replace(/^https:\/\//, '');
+      return err('exists', `ఈ shop కి ఇప్పటికే website ఉంది: ${link}`, `You already have this website: ${link}. To change it, use your edit link.`, 409);
+    }
     if (!(await allow(env, 'create:' + ip, LIMITS.createsPerDay))) return err('limit', 'ఇవాళ్టికి ఇంకా websites చేయలేవు, రేపు try చెయ్యి', 'Daily limit reached, try tomorrow', 429);
-    const slug = await uniqueSlug(env, v.data.name);
+    const slug = await uniqueSlug(env, v.data.name, v.data.area);
     const token = randomToken(24);
     const { hash, salt } = await hashPin(pin);
     const now = Date.now();
