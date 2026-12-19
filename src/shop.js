@@ -43,12 +43,13 @@ export function validate(input) {
   if (name.length < 2) return { ok: false, field: 'name' };
   const whatsapp = String(d.whatsapp ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
   if (!/^[6-9]\d{9}$/.test(whatsapp)) return { ok: false, field: 'whatsapp' };
-  const items = (Array.isArray(d.items) ? d.items : []).slice(0, 40).map((it) => ({
+  const items = (Array.isArray(d.items) ? d.items : []).slice(0, 300).map((it) => ({
     name: clean(it?.name, 50),
     price: /^\d{1,6}$/.test(String(it?.price ?? '').trim()) ? String(it.price).trim() : '',
     unit: UNITS[it?.unit] !== undefined ? it.unit : 'none',
     inStock: it?.inStock !== false,
     photo: PHOTO_KEY.test(it?.photo || '') ? it.photo : '',
+    cat: clean(it?.cat, 30),
   })).filter((it) => it.name.length > 0);
   const out = {
     v: 1,

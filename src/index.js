@@ -1,11 +1,15 @@
 import { esc, html, json, err, randomToken, sha256, hashPin, same, nonce, allow, clientKey, verifyTurnstile, securityHeaders } from './lib.js';
 import { validate, slugFrom, blockedWord } from './shop.js';
-import { renderShop, renderPoster, simplePage, SHOP_CSP } from './render.js';
+import { renderShop, renderPoster, simplePage, SHOP_CSP, shopCsp } from './render.js';
+import { LISTS } from './lists.js';
+import { transcribe, itemsFromText } from './voice.js';
 import BUILDER from './builder.html';
 import EDITOR from './edit.html';
 import CSS from './app.css';
+import TOOLS from './tools.client.js';
 
-const LIMITS = { createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200 };
+const LIMITS = { createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200, voicePerDay: 80 };
+const MAX_AUDIO = 2 * 1024 * 1024;
 const MAX_PHOTO = 600 * 1024;
 const LOCK_MS = 15 * 60 * 1000;
 
@@ -14,12 +18,12 @@ const appCsp = (n) =>
 
 const page = (tpl, env, extra = {}) => {
   const n = nonce();
-  let out = tpl.replaceAll('{{NONCE}}', n).replaceAll('{{SITEKEY}}', esc(env.TURNSTILE_SITEKEY || ''));
+  let out = tpl.replace('{{TOOLS}}', `<script nonce="${n}">${TOOLS}</script>`).replaceAll('{{NONCE}}', n).replaceAll('{{SITEKEY}}', esc(env.TURNSTILE_SITEKEY || '')).replaceAll('{{LISTS}}', JSON.stringify(LISTS).replace(/</g, '\\u003c'));
   for (const [k, v] of Object.entries(extra)) out = out.replaceAll(`{{${k}}}`, esc(v));
   return html(out, { csp: appCsp(n) });
 };
 
-const readJson = async (request, max = 64 * 1024) => {
+const readJson = async (request, max = 160 * 1024) => {
   const len = Number(request.headers.get('content-length') || 0);
   if (len > max) return null;
   const text = await request.text();
@@ -77,6 +81,28 @@ const api = {
     const key = `p/${randomToken(18)}.${isJpg ? 'jpg' : 'webp'}`;
     await env.PHOTOS.put(key, buf, { httpMetadata: { contentType: isJpg ? 'image/jpeg' : 'image/webp', cacheControl: 'public, max-age=31536000, immutable' } });
     return json({ ok: true, key });
+  },
+
+  async voice(request, env) {
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'voice:' + ip, LIMITS.voicePerDay))) return err('limit', 'ఇవాళ్టికి voice limit అయిపోయింది, type చెయ్యి', 'Voice limit reached for today, please type', 429);
+    const type = request.headers.get('Content-Type') || '';
+    let text = '';
+    let known = [];
+    if (type.startsWith('audio/')) {
+      const buf = new Uint8Array(await request.arrayBuffer());
+      if (buf.length < 500 || buf.length > MAX_AUDIO) return err('size', 'Voice చాలా పొడవు, చిన్నగా చెప్పు', 'Recording too long, keep it under a minute');
+      try { text = await transcribe(env, buf); } catch (e) { return err('ai', 'Voice అర్థం కాలే, మళ్ళీ చెప్పు', "Couldn't hear that, please try again", 503); }
+    } else {
+      const body = await readJson(request, 16 * 1024);
+      text = String(body?.text || '').trim();
+      if (Array.isArray(body?.known)) known = body.known.slice(0, 300).map((x) => String(x).slice(0, 50));
+    }
+    if (text.length < 2) return err('empty', 'ఏమీ వినిపించలే, మళ్ళీ చెప్పు', "Didn't catch that, please try again");
+    let items;
+    try { items = await itemsFromText(env, text, known); } catch (e) { return err('ai', 'ఇప్పుడు అర్థం కాలే, మళ్ళీ try చెయ్యి', "Couldn't read that right now, please try again", 503); }
+    if (!items.length) return err('none', 'Items అర్థం కాలే, మళ్ళీ చెప్పు', "Couldn't find items, please try again");
+    return json({ ok: true, text, items });
   },
 
   async preview(request, env) {
@@ -164,7 +190,8 @@ export default {
         const row = await loadShop(env, m[1]);
         if (!row) return html(simplePage('Not found', 'ఈ shop దొరకలే', 'This shop does not exist.'), { status: 404, csp: SHOP_CSP });
         if (row.status !== 'live') return html(simplePage('Unavailable', 'ఈ page ఇప్పుడు అందుబాటులో లేదు', 'This page is not available.', 410), { status: 410, csp: SHOP_CSP });
-        return html(renderShop(row.slug, JSON.parse(row.data), { origin: url.origin }), { csp: SHOP_CSP, cache: 'no-cache' });
+        const n = nonce();
+        return html(renderShop(row.slug, JSON.parse(row.data), { origin: url.origin, nonce: n }), { csp: shopCsp(n), cache: 'no-cache' });
       }
       if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})\/poster$/))) {
         const row = await loadShop(env, m[1]);
@@ -187,7 +214,7 @@ export default {
       if (path.startsWith('/admin/')) return admin(request, env, path);
       if (method === 'POST' && path.startsWith('/api/')) {
         if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return err('origin', 'అనుమతి లేదు', 'Not allowed', 403);
-        const fn = { '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update }[path];
+        const fn = { '/api/voice': api.voice, '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update }[path];
         if (fn) return fn(request, env);
       }
       return html(simplePage('Not found', 'ఈ page లేదు', 'Page not found.'), { status: 404, csp: SHOP_CSP });

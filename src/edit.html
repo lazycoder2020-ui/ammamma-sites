@@ -10,6 +10,7 @@
 </head>
 <body>
 <div class="wrap" id="app" data-slug="{{SLUG}}"></div>
+{{TOOLS}}
 <script nonce="{{NONCE}}">
 (() => {
   const app = document.getElementById('app');
@@ -17,6 +18,8 @@
   const token = new URLSearchParams(location.hash.slice(1)).get('k') || '';
   // Keep the secret out of the address bar once read.
   if (token) history.replaceState(null, '', location.pathname);
+  const LISTS = {{LISTS}};
+  let q = '';
   const UNITS = [['kg', 'కిలో · kg'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['none', '—']];
   let pin = '', data = null, saved = false;
 
@@ -83,6 +86,11 @@
     const openBtn = h('button', { class: 'switch' + (data.open ? ' on' : ''), type: 'button', 'aria-pressed': String(data.open), on: { click: () => { data.open = !data.open; dirty(); editScreen(); } } },
       h('span', {}, h('b', { text: 'ఇవాళ shop open ఆ?' }), h('div', { class: 'hint', text: 'Is the shop open today?' })), h('span', { class: 'knob' }, h('i')));
     const list = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+    const onAdd = (got) => { data.items = AS.merge(data.items, got); dirty(); editScreen(); };
+    const tools = AS.bar({ type: data.type, items: () => data.items, onAdd, lists: LISTS });
+    const filter = () => { const v = q.trim().toLowerCase(); list.querySelectorAll('.item').forEach((el) => { el.hidden = !!v && !el.dataset.n.includes(v); }); };
+    const search = data.items.length > 12 ? h('input', { type: 'search', class: 'esearch', placeholder: `వెతుకు · Search ${data.items.length} items`, 'aria-label': 'Search items' }) : null;
+    if (search) { search.value = q; search.addEventListener('input', () => { q = search.value; filter(); }); }
     data.items.forEach((it, i) => {
       const n = h('input', { 'aria-label': `Item ${i + 1} name`, maxlength: 50 }); n.value = it.name; n.addEventListener('input', () => { it.name = n.value; dirty(); });
       const p = h('input', { 'aria-label': `Item ${i + 1} price`, inputmode: 'numeric', maxlength: 6, placeholder: '₹' }); p.value = it.price;
@@ -93,8 +101,9 @@
       const ph = h('button', { class: 'icon', type: 'button', 'aria-label': 'Change item photo', on: { click: () => addPhoto((k) => { it.photo = k; dirty(); editScreen(); }) } });
       ph.append(it.photo ? h('img', { src: '/' + it.photo, alt: '' }) : document.createTextNode('📷'));
       const del = h('button', { class: 'del', type: 'button', text: 'తీసేయ్ · Remove', on: { click: () => { data.items.splice(i, 1); dirty(); editScreen(); } } });
-      list.append(h('div', { class: 'item' }, n, p, h('div', { class: 'row2' }, ph, u, st, del)));
+      list.append(h('div', { class: 'item', 'data-n': it.name.toLowerCase() }, n, p, h('div', { class: 'row2' }, ph, u, st, del)));
     });
+    filter();
     const okBox = h('div', { class: 'msg good', role: 'status', hidden: !saved, text: 'సేవ్ అయింది! Site update అయింది · Saved, your site is updated' });
     const saveBtn = h('button', { class: 'cta', type: 'button', on: { click: async () => {
       saveBtn.disabled = true;
@@ -106,7 +115,7 @@
     app.replaceChildren(
       h('div', { class: 'top' }, h('div', {}, h('h1', { style: 'font-size:24px', text: data.name }), h('div', { class: 'sub', text: 'నీ items · Your items' })),
         h('a', { class: 'ghost', href: '/s/' + slug, target: '_blank', rel: 'noopener', text: 'Site చూడు' })),
-      openBtn, list,
+      openBtn, tools, search, list,
       h('button', { class: 'add', type: 'button', on: { click: () => { data.items.push({ name: '', price: '', unit: 'kg', inStock: true, photo: '' }); dirty(); editScreen(); } } }, '+ కొత్త item · Add item'),
       h('div', { class: 'grow' }), msg, okBox, saveBtn);
   }

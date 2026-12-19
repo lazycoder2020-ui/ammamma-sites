@@ -16,6 +16,9 @@ database_id = "26a1a5fa-4b0e-4740-913e-c62eb7d182df"
 binding = "PHOTOS"
 bucket_name = "ammamma-sites-photos"
 
+[ai]
+binding = "AI"
+
 [vars]
 SITE_NAME = "Ammamma Sites"
 # TURNSTILE_SITEKEY = ""   # set to turn on the human check

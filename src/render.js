@@ -14,6 +14,7 @@ const FONT = `<link rel="preload" href="/fonts/tiro-telugu-latin-400-normal.woff
 
 export const SHOP_CSP =
   "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'";
+export const shopCsp = (n) => SHOP_CSP.replace("default-src 'none';", `default-src 'none'; script-src 'nonce-${n}';`);
 
 const icon = {
   wa: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
@@ -25,14 +26,14 @@ const icon = {
 const waLink = (num, text) => `https://wa.me/91${num}?text=${encodeURIComponent(text)}`;
 const fmtPhone = (n) => `+91 ${n.slice(0, 5)} ${n.slice(5)}`;
 
-export function renderShop(slug, d, { origin, preview = false } = {}) {
+export function renderShop(slug, d, { origin, preview = false, nonce = '' } = {}) {
   const t = THEMES[TYPES[d.type]?.theme] || THEMES.green;
   const type = TYPES[d.type] || TYPES.other;
   const title = d.nameAlt ? `${d.name} · ${d.nameAlt}` : d.name;
   const eyebrow = type.en;
   const orderAll = waLink(d.whatsapp, `నమస్తే ${d.name}! నేను order చేయాలనుకుంటున్నా. Hi, I'd like to order:`);
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.name + ' ' + d.area)}`;
-  const rows = d.items.map((it) => {
+  const row = (it) => {
     const unit = it.unit && it.unit !== 'none' ? `<span class="unit">per ${esc(it.unit)}</span>` : '';
     const price = it.price ? `<span class="price">₹${esc(it.price)}</span>` : '';
     const pic = it.photo ? `<img class="thumb" src="/${esc(it.photo)}" alt="" loading="lazy" width="56" height="56">` : '';
@@ -40,7 +41,23 @@ export function renderShop(slug, d, { origin, preview = false } = {}) {
     return it.inStock
       ? `<li><a class="row" href="${esc(waLink(d.whatsapp, `నమస్తే ${d.name}! నాకు ${it.name} కావాలి. Hi, I'd like: ${it.name}`))}" aria-label="Order ${esc(it.name)} on WhatsApp">${body}<span class="add">${icon.plus}</span></a></li>`
       : `<li><div class="row sold">${body}<span class="add ghost"></span></div></li>`;
-  }).join('');
+  };
+  const groups = [];
+  for (const it of d.items) {
+    const key = it.cat || '';
+    let g = groups.find((x) => x.key === key);
+    if (!g) groups.push((g = { key, items: [] }));
+    g.items.push(it);
+  }
+  const many = d.items.length > 12;
+  const named = groups.filter((g) => g.key).length > 1;
+  const sections = groups.map((g, i) => `<div class="grp" id="s-${i}">${named && g.key ? `<h3>${esc(g.key)}</h3>` : ''}<ul class="list">${g.items.map((it) => row(it).replace('<li>', `<li data-n="${esc(it.name.toLowerCase())}">`)).join('')}</ul></div>`).join('');
+  const tools = many
+    ? `<div class="tools"><input id="q" type="search" placeholder="వెతుకు · Search ${d.items.length} items" aria-label="Search items" autocomplete="off">${named ? `<nav class="chips" aria-label="Sections">${groups.map((g, i) => (g.key ? `<a href="#s-${i}">${esc(g.key)}</a>` : '')).join('')}</nav>` : ''}</div><p id="none" class="none" hidden>ఏమీ దొరకలే · Nothing found</p>`
+    : '';
+  const script = many && nonce
+    ? `<script nonce="${nonce}">(()=>{const q=document.getElementById('q'),none=document.getElementById('none');q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();let shown=0;document.querySelectorAll('.list li').forEach(li=>{const ok=!v||li.dataset.n.includes(v);li.hidden=!ok;if(ok)shown++});document.querySelectorAll('.grp').forEach(g=>{g.hidden=!g.querySelector('li:not([hidden])')});none.hidden=shown>0})})()</script>`
+    : '';
   const hero = d.cover
     ? `<figure class="hero"><img src="/${esc(d.cover)}" alt="${esc(d.name)}" width="520" height="416"></figure>
 <header class="intro"><p class="eyebrow">${esc(eyebrow)}</p><h1>${esc(d.name)}</h1>${d.nameAlt ? `<p class="alt">${esc(d.nameAlt)}</p>` : ''}</header>`
@@ -68,6 +85,14 @@ h1{margin:0;font:400 44px/1.04 'Tiro Telugu',Georgia,serif;letter-spacing:-.01em
 section{padding:40px 24px 0}
 h2{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.grp+.grp{margin-top:28px}h3{margin:0 0 4px;font:400 22px/1.2 'Tiro Telugu',Georgia,serif}
+.tools{position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 0 12px;margin:0 0 6px}
+#q{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:12px 18px;min-height:48px}
+#q:focus{outline:none;border-color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips a{flex-shrink:0;padding:8px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:14px;white-space:nowrap;background:#fff}
+.none{color:var(--muted);padding:12px 0}.grp[hidden],li[hidden]{display:none}
+html{scroll-padding-top:120px}
 .list li{border-bottom:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 0;text-decoration:none}
 .thumb{width:56px;height:56px;border-radius:12px;object-fit:cover;flex-shrink:0}
@@ -96,7 +121,7 @@ footer a{text-decoration:none;border-bottom:1px solid var(--line)}
 ${hero}
 <div class="meta"><span class="st"><span class="dot${d.open ? '' : ' off'}"></span>${d.open ? 'Open today · ఇవాళ open' : 'Closed today · ఇవాళ బంద్'}</span>${d.hours ? `<span>${esc(d.hours)}</span>` : ''}</div>
 ${d.about ? `<p class="about">${esc(d.about)}</p>` : ''}
-${d.items.length ? `<section aria-labelledby="pl"><h2 id="pl">ధరలు · Price list</h2><ul class="list">${rows}</ul></section>` : ''}
+${d.items.length ? `<section aria-labelledby="pl"><h2 id="pl">ధరలు · Price list</h2>${tools}${sections}</section>` : ''}
 <section aria-labelledby="vs"><h2 id="vs">Visit · మా shop</h2><dl class="info">
 ${d.area ? `<div><dt>Address</dt><dd>${esc(d.area)}<br><a class="link" href="${esc(maps)}">Directions · దారి ${icon.arrow}</a></dd></div>` : ''}
 <div><dt>Phone</dt><dd><a class="link" style="margin:0" href="tel:+91${esc(d.whatsapp)}">${esc(fmtPhone(d.whatsapp))}</a></dd></div>
@@ -104,7 +129,7 @@ ${d.area ? `<div><dt>Address</dt><dd>${esc(d.area)}<br><a class="link" href="${e
 <footer><a href="/">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>
 </main>
 <nav class="bar" aria-label="Order"><div class="in"><a class="btn order" href="${esc(orderAll)}">${icon.wa}<span>Order on WhatsApp</span></a><a class="btn call" href="tel:+91${esc(d.whatsapp)}" aria-label="Call ${esc(d.name)}">${icon.call}</a></div></nav>
-</body></html>`;
+${script}</body></html>`;
 }
 
 export function renderPoster(slug, d, origin) {

@@ -10,6 +10,7 @@
 </head>
 <body>
 <div class="wrap" id="app" data-sitekey="{{SITEKEY}}"></div>
+{{TOOLS}}
 <script nonce="{{NONCE}}">
 (() => {
   const app = document.getElementById('app');
@@ -23,6 +24,7 @@
     ['other', 'ఇంకేదైనా', 'Other', 'M5 12h.01M12 12h.01M19 12h.01'],
   ];
   const UNITS = [['kg', 'కిలో · kg'], ['piece', 'ఒక్కటి · piece'], ['packet', 'ప్యాకెట్ · packet'], ['litre', 'లీటర్ · litre'], ['none', '—']];
+  const LISTS = {{LISTS}};
   const STEPS = ['welcome', 'type', 'name', 'items', 'whatsapp', 'place', 'cover', 'pin', 'pin2', 'preview', 'done'];
 
   let S = { step: 0, d: { type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true }, pin: '', pin2: '', result: null };
@@ -116,6 +118,8 @@
     },
     items() {
       const list = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+      const onAdd = (got) => { S.d.items = AS.merge(S.d.items.filter((x) => x.name.trim()), got); if (!S.d.items.length) S.d.items = [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }]; save(); render(); };
+      const tools = AS.bar({ type: S.d.type, items: () => S.d.items, onAdd, lists: LISTS });
       S.d.items.forEach((it, i) => {
         const n = h('input', { 'aria-label': `Item ${i + 1} name`, maxlength: 50, placeholder: 'ఆవకాయ / Mango pickle' }); n.value = it.name;
         n.addEventListener('input', () => { it.name = n.value; save(); });
@@ -128,7 +132,8 @@
         const del = h('button', { class: 'del', type: 'button', text: 'తీసేయ్ · Remove', on: { click: () => { S.d.items.splice(i, 1); save(); render(); } } });
         list.append(h('div', { class: 'item' }, n, p, h('div', { class: 'row2' }, ph, u, del)));
       });
-      return [top(), head('ఏం అమ్ముతవ్?', 'What do you sell? (prices optional)'), list,
+      const count = S.d.items.filter((x) => x.name.trim()).length;
+      return [top(), head('ఏం అమ్ముతవ్?', 'What do you sell? (prices optional)'), tools, count > 1 ? h('div', { class: 'count', text: `${count} items` }) : null, list,
         h('button', { class: 'add', type: 'button', on: { click: () => { S.d.items.push({ name: '', price: '', unit: 'kg', inStock: true, photo: '' }); save(); render(); } } }, '+ ఇంకో item · Add item'),
         h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => { S.d.items = S.d.items.filter((x) => x.name.trim()); if (!S.d.items.length) S.d.items = [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }]; go(4); })];
     },
