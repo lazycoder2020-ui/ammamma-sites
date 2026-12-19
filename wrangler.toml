@@ -23,7 +23,7 @@ binding = "AI"
 
 [vars]
 BASE_DOMAIN = "annambox.com"
-DOMAIN_LIVE = "1"
+DOMAIN_LIVE = "0"
 SITE_NAME = "Ammamma Sites"
 # TURNSTILE_SITEKEY = ""   # set to turn on the human check
 # Secrets (set with `wrangler secret put`): ADMIN_TOKEN, TURNSTILE_SECRET
