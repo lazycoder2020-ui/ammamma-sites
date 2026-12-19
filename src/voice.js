@@ -64,15 +64,19 @@ function findItems(out, depth = 0) {
 }
 
 export async function itemsFromText(env, text, known = []) {
-  const out = await env.AI.run(MODEL, {
-    messages: [
-      { role: 'system', content: SYSTEM },
-      { role: 'user', content: (known.length ? `Items already in the shop (if the owner talks about one of these, for example to change its price, return it with exactly this name):\n${known.join('\n')}\n\n` : '') + `Owner said:\n${text.slice(0, 3000)}` },
-    ],
-    response_format: { type: 'json_schema', json_schema: SCHEMA },
-    max_tokens: 4000,
-    temperature: 0.1,
-  });
+  const user = (known.length ? `Items already in the shop (if the owner talks about one of these, for example to change its price, return it with exactly this name):\n${known.join('\n')}\n\n` : '') + `Owner said:\n${text.slice(0, 3000)}`;
+  const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: user }];
+  let out = null;
+  try {
+    out = await env.AI.run(MODEL, { messages, response_format: { type: 'json_schema', json_schema: SCHEMA }, max_tokens: 4000, temperature: 0.1 });
+  } catch (e) { out = null; }
+  if (!findItems(out).length) {
+    // Strict JSON mode sometimes returns an empty list; ask again in plain text and read the JSON out of it.
+    out = await env.AI.run(MODEL, {
+      messages: [{ role: 'system', content: SYSTEM + '\nReply with only a JSON object like {"items":[{"name":"...","price":"180","unit":"kg","cat":"Pickles"}]} and nothing else.' }, { role: 'user', content: user }],
+      max_tokens: 4000, temperature: 0.1,
+    });
+  }
   const items = findItems(out);
   if (!items.length) itemsFromText.lastShape = [typeof out, out && typeof out === 'object' ? Object.keys(out).join(',') : '', typeof out?.response, Array.isArray(out?.response?.items) ? 'items:' + out.response.items.length : ''].join('|');
   if (!items.length) console.log('voice: no items, shape', typeof out, out && Object.keys(out), typeof out?.response, String(JSON.stringify(out)).slice(0, 300));
