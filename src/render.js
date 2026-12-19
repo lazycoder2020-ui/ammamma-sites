@@ -132,8 +132,8 @@ ${d.area ? `<div><dt>Address</dt><dd>${esc(d.area)}<br><a class="link" href="${e
 ${script}</body></html>`;
 }
 
-export function renderPoster(slug, d, origin) {
-  const url = `${origin}/s/${slug}`;
+export function renderPoster(slug, d, site) {
+  const url = site;
   const qr = qrcode(0, 'M');
   qr.addData(url);
   qr.make();

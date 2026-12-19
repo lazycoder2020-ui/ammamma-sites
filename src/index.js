@@ -11,6 +11,13 @@ import TOOLS from './tools.client.js';
 const LIMITS = { createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200, voicePerDay: 80 };
 const MAX_AUDIO = 2 * 1024 * 1024;
 const MAX_PHOTO = 600 * 1024;
+
+// Shop addresses: <slug>.annambox.com once the domain is live, the builder at sites.annambox.com.
+const RESERVED = new Set(['www', 'sites', 'send', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'imap', 'pop', 'ftp', 'ns', 'ns1', 'ns2', 'dev', 'staging', 'test', 'blog', 'shop', 'shops', 'help', 'support', 'status', 'cdn', 'static', 'assets', 'docs', 'login', 'account', 'owely', 'akie', 'annambox', 'ammamma', 'resend', 'carpool', 'truckcrew']);
+const domainLive = (env) => env.DOMAIN_LIVE === '1' && !!env.BASE_DOMAIN;
+const appOrigin = (env, fallback) => (domainLive(env) ? `https://sites.${env.BASE_DOMAIN}` : fallback);
+const shopUrl = (env, fallback, slug) => (domainLive(env) ? `https://${slug}.${env.BASE_DOMAIN}` : `${fallback}/s/${slug}`);
+const redirect = (to) => new Response(null, { status: 301, headers: securityHeaders({ Location: to, 'Cache-Control': 'public, max-age=3600' }) });
 const LOCK_MS = 15 * 60 * 1000;
 
 const appCsp = (n) =>
@@ -34,7 +41,8 @@ const readJson = async (request, max = 160 * 1024) => {
 const goodPin = (pin) => /^\d{4}$/.test(pin) && !/^(\d)\1{3}$/.test(pin) && !['1234', '4321', '0123', '9876'].includes(pin);
 
 async function uniqueSlug(env, name) {
-  const base = slugFrom(name);
+  let base = slugFrom(name);
+  if (RESERVED.has(base)) base = `${base}-shop`;
   const tries = base ? [base, `${base}-2`, `${base}-3`, `${base}-${randomToken(3).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`] : [];
   for (const s of tries) {
     const hit = await env.DB.prepare('SELECT 1 FROM shops WHERE slug = ?').bind(s).first();
@@ -131,7 +139,8 @@ const api = {
     await env.DB.prepare('INSERT INTO shops (slug, data, pin_hash, pin_salt, edit_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .bind(slug, JSON.stringify(v.data), hash, salt, await sha256(token), now, now).run();
     const origin = new URL(request.url).origin;
-    return json({ ok: true, slug, url: `${origin}/s/${slug}`, poster: `${origin}/s/${slug}/poster`, editUrl: `${origin}/edit/${slug}#k=${token}` });
+    const site = shopUrl(env, origin, slug);
+    return json({ ok: true, slug, url: site, poster: `${site}/poster`, editUrl: `${appOrigin(env, origin)}/edit/${slug}#k=${token}` });
   },
 
   async unlock(request, env) {
@@ -173,12 +182,40 @@ async function admin(request, env, path) {
   return new Response('Not found', { status: 404 });
 }
 
+async function shopPage(env, slug, poster, site) {
+  const row = await loadShop(env, slug);
+  if (!row) return html(simplePage('Not found', 'ఈ shop దొరకలే', 'This shop does not exist.'), { status: 404, csp: SHOP_CSP });
+  if (row.status !== 'live') return html(simplePage('Unavailable', 'ఈ page ఇప్పుడు అందుబాటులో లేదు', 'This page is not available.', 410), { status: 410, csp: SHOP_CSP });
+  const data = JSON.parse(row.data);
+  if (poster) return html(renderPoster(row.slug, data, site), { csp: SHOP_CSP });
+  const n = nonce();
+  return html(renderShop(row.slug, data, { origin: new URL(site).origin, nonce: n }), { csp: shopCsp(n), cache: 'no-cache' });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method === 'HEAD' ? 'GET' : request.method;
+    let m0;
     try {
+      // A shop on its own subdomain, e.g. lakshmi-pickles.annambox.com
+      const base = env.BASE_DOMAIN || '';
+      const sub = base && url.hostname.endsWith('.' + base) ? url.hostname.slice(0, -base.length - 1) : '';
+      if (sub && sub !== 'sites') {
+        if (RESERVED.has(sub) || !/^[a-z0-9-]{3,40}$/.test(sub)) return html(simplePage('Not found', 'ఈ page లేదు', 'Page not found.'), { status: 404, csp: SHOP_CSP });
+        if (method === 'GET' && (path === '/' || path === '/poster')) return shopPage(env, sub, path === '/poster', `https://${sub}.${base}`);
+        if (method === 'GET' && path.startsWith('/s/')) return redirect(`https://${sub}.${base}/`);
+        const ok = path.startsWith('/fonts/') || path.startsWith('/p/') || path.startsWith('/r/') || path === '/favicon.ico';
+        if (!ok) return redirect(`https://sites.${base}${path}`);
+      }
+      // Once the domain is live, old links move to the new addresses.
+      if (domainLive(env) && method === 'GET' && !sub && url.hostname !== base) {
+        let r;
+        if ((r = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster)?\/?$/))) return redirect(`https://${r[1]}.${base}/${r[2] ? 'poster' : ''}`);
+        if (path === '/' || path === '/new' || path.startsWith('/edit/')) return redirect(`https://sites.${base}${path}`);
+      }
+      if (sub === 'sites' && method === 'GET' && (m0 = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster)?\/?$/))) return redirect(`https://${m0[1]}.${base}/${m0[2] ? 'poster' : ''}`);
       if (method === 'GET' && (path === '/' || path === '/new')) return page(BUILDER, env);
       if (method === 'GET' && path === '/app.css') return new Response(CSS, { headers: securityHeaders({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }) });
       if (method === 'GET' && path === '/health') return json({ ok: true });
@@ -186,18 +223,7 @@ export default {
       if (method === 'GET' && path === '/favicon.ico') return new Response(null, { status: 204 });
 
       let m;
-      if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})\/?$/))) {
-        const row = await loadShop(env, m[1]);
-        if (!row) return html(simplePage('Not found', 'ఈ shop దొరకలే', 'This shop does not exist.'), { status: 404, csp: SHOP_CSP });
-        if (row.status !== 'live') return html(simplePage('Unavailable', 'ఈ page ఇప్పుడు అందుబాటులో లేదు', 'This page is not available.', 410), { status: 410, csp: SHOP_CSP });
-        const n = nonce();
-        return html(renderShop(row.slug, JSON.parse(row.data), { origin: url.origin, nonce: n }), { csp: shopCsp(n), cache: 'no-cache' });
-      }
-      if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})\/poster$/))) {
-        const row = await loadShop(env, m[1]);
-        if (!row || row.status !== 'live') return html(simplePage('Not found', 'ఈ shop దొరకలే', 'This shop does not exist.'), { status: 404, csp: SHOP_CSP });
-        return html(renderPoster(row.slug, JSON.parse(row.data), url.origin), { csp: SHOP_CSP });
-      }
+      if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster)?\/?$/))) return shopPage(env, m[1], !!m[2], `${url.origin}/s/${m[1]}`);
       if (method === 'GET' && (m = path.match(/^\/edit\/([a-z0-9-]{3,40})$/))) return page(EDITOR, env, { SLUG: m[1] });
       if (method === 'GET' && (m = path.match(/^\/(p\/[A-Za-z0-9_-]{16,40}\.(jpg|webp))$/))) {
         const obj = await env.PHOTOS.get(m[1]);
