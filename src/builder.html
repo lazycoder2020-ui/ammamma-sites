@@ -36,7 +36,7 @@
   const UNITS_SVC = [['from', 'నుంచి · from'], ['visit', 'ఒక్కసారికి · per visit'], ['hour', 'గంటకు · per hour'], ['month', 'నెలకు · per month'], ['piece', 'ఒక్కటి · each'], ['none', '—']];
   const blankItem = () => ({ name: '', price: '', unit: isSvc() ? 'from' : 'kg', inStock: true, photo: '' });
   const LISTS = {{LISTS}};
-  const STEPS = ['welcome', 'type', 'name', 'items', 'whatsapp', 'place', 'more', 'cover', 'pin', 'pin2', 'preview', 'done'];
+  const STEPS = ['welcome', 'type', 'name', 'items', 'whatsapp', 'place', 'more', 'extras', 'cover', 'pin', 'pin2', 'preview', 'done'];
   const at = (name) => STEPS.indexOf(name);
 
   const EMPTY = () => ({ type: 'food', name: '', nameAlt: '', items: [{ name: '', price: '', unit: 'kg', inStock: true, photo: '' }], whatsapp: '', area: '', hours: '', about: '', cover: '', open: true, tagline: '', story: '', years: '', areas: [], gallery: [], lang: (() => { try { return localStorage.getItem('as-lang') === 'en' ? 'en' : 'te'; } catch (e) { return 'te'; } })() });
@@ -219,7 +219,39 @@
         h('div', { class: 'card hint', text: 'ఖాళీ వదిలేసినా పర్వాలేదు, మేము మంచి line పెడతాం. · Leave blank and we use a good default.' }),
         h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => {
           S.d.tagline = tg.value.trim(); S.d.story = st.value.trim(); S.d.years = yr.value;
-          S.d.areas = ar.value.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 12); go(at('cover'));
+          S.d.areas = ar.value.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 12); go(at('extras'));
+        })];
+    },
+    extras() {
+      const D = S.d.delivery = { pickup: true, home: false, charge: '', min: '', ...(S.d.delivery || {}) };
+      const O = S.d.offer = { text: '', until: '', ...(S.d.offer || {}) };
+      const Tm = S.d.times = { open: '', close: '', off: [], ...(S.d.times || {}) };
+      const num = (el) => el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, ''); });
+      const upi = h('input', { id: 'upi', maxlength: 100, autocapitalize: 'none', autocomplete: 'off', placeholder: 'yourname@ybl' }); upi.value = S.d.upi || '';
+      const chg = h('input', { id: 'chg', inputmode: 'numeric', maxlength: 4, placeholder: '₹ 0 = free' }); chg.value = D.charge; num(chg);
+      const mn = h('input', { id: 'mn', inputmode: 'numeric', maxlength: 5, placeholder: '₹' }); mn.value = D.min; num(mn);
+      const off = h('input', { id: 'off', maxlength: 60, placeholder: 'Sankranti offer: 10% off' }); off.value = O.text;
+      const til = h('input', { id: 'til', type: 'date' }); til.value = O.until;
+      const op = h('input', { id: 'op', type: 'time' }); op.value = Tm.open;
+      const cl = h('input', { id: 'cl', type: 'time' }); cl.value = Tm.close;
+      const day = h('select', { id: 'dy', 'aria-label': 'Weekly holiday' });
+      [['', 'సెలవు లేదు · No holiday'], ['0', 'ఆదివారం · Sunday'], ['1', 'సోమవారం · Monday'], ['2', 'మంగళవారం · Tuesday'], ['3', 'బుధవారం · Wednesday'], ['4', 'గురువారం · Thursday'], ['5', 'శుక్రవారం · Friday'], ['6', 'శనివారం · Saturday']]
+        .forEach(([v, l]) => { const o = h('option', { value: v, text: l }); if (String(Tm.off[0] ?? '') === v) o.selected = true; day.append(o); });
+      const sync = () => { S.d.upi = upi.value.trim(); D.charge = chg.value; D.min = mn.value; O.text = off.value.trim(); O.until = til.value; Tm.open = op.value; Tm.close = cl.value; Tm.off = day.value === '' ? [] : [Number(day.value)]; save(); };
+      const tog = (key, te, en) => h('button', { type: 'button', role: 'switch', class: 'sw2' + (D[key] ? ' on' : ''), 'aria-checked': String(!!D[key]), on: { click: () => { sync(); D[key] = !D[key]; save(); render(); } } }, h('span', { class: 'knob' }), h('span', { text: `${te} · ${en}` }));
+      return [top(), head('డబ్బులు, delivery, సమయం', 'Payments, delivery & timings (optional)'),
+        h('div', {}, h('label', { for: 'upi', text: 'నీ UPI ID · Your UPI ID' }), upi, h('div', { class: 'hint', text: 'Customers నేరుగా నీకే pay చేస్తరు. మేము డబ్బు తాకం. · Customers pay you directly. We never touch the money.' })),
+        isSvc() ? null : h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:10px' }, tog('pickup', 'Shop కి వచ్చి తీసుకోవచ్చు', 'Pickup'), tog('home', 'ఇంటికి delivery', 'Home delivery'),
+          D.home ? h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, h('div', {}, h('label', { for: 'chg', text: 'Delivery charge' }), chg), h('div', {}, h('label', { for: 'mn', text: 'Min order' }), mn)) : null),
+        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, h('div', {}, h('label', { for: 'op', text: 'తెరిచేది · Opens' }), op), h('div', {}, h('label', { for: 'cl', text: 'మూసేది · Closes' }), cl)),
+        h('div', {}, h('label', { for: 'dy', text: 'వారం సెలవు · Weekly holiday' }), day),
+        h('div', {}, h('label', { for: 'off', text: 'ఆఫర్ · Offer (optional)' }), off),
+        h('div', {}, h('label', { for: 'til', text: 'ఎప్పటి వరకు · Until' }), til),
+        msgBox, h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => {
+          sync();
+          if (S.d.upi && !/^[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}$/.test(S.d.upi)) return say('UPI ID సరిగ్గా లేదు, ఉదా: ravi@ybl', 'That UPI ID looks wrong, e.g. ravi@ybl');
+          if ((Tm.open && !Tm.close) || (!Tm.open && Tm.close)) return say('తెరిచే, మూసే సమయం రెండూ పెట్టు', 'Please set both opening and closing time');
+          go(at('cover'));
         })];
     },
     cover() {

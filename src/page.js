@@ -24,6 +24,22 @@ function price(it) {
   const u = UNIT_EN[it.unit];
   return `₹${esc(it.price)}${u ? `<span class="pu"> / ${u}</span>` : ''}`;
 }
+// Times are the shop's own clock: India Standard Time.
+const istNow = () => { const t = new Date(Date.now() + 330 * 60000); return { day: t.getUTCDay(), min: t.getUTCHours() * 60 + t.getUTCMinutes(), date: t.toISOString().slice(0, 10) }; };
+const mins = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+const fmt12 = (hm) => { let [h, m] = hm.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return m ? `${h}:${String(m).padStart(2, '0')} ${ap}` : `${h} ${ap}`; };
+function openState(d) {
+  const t = d.times || {};
+  if (!t.open || !t.close) return { open: d.open !== false, label: d.hours || '' };
+  const now = istNow();
+  const hours = d.hours || `${fmt12(t.open)} – ${fmt12(t.close)}`;
+  if (d.open === false || (t.off || []).includes(now.day)) return { open: false, label: 'Closed today', hours };
+  const o = mins(t.open), c = mins(t.close);
+  const inside = c > o ? now.min >= o && now.min < c : now.min >= o || now.min < c;
+  return inside ? { open: true, now: true, label: `Open now · closes ${fmt12(t.close)}`, hours } : { open: false, now: true, label: `Closed now · opens ${fmt12(t.open)}`, hours };
+}
+const fmtDate = (ymd) => { const [y, m, dd] = ymd.split('-').map(Number); return `${dd} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]}`; };
+
 const headline = (d) => {
   if (!d.tagline) return DEFAULT_LINE[d.type] || DEFAULT_LINE.other;
   const m = d.tagline.match(/^(.*[.!?])\s+(.+)$/);
@@ -32,7 +48,9 @@ const headline = (d) => {
 
 export function renderShop(slug, data, { origin = '', preview = false, nonce = '', home = '/' } = {}) {
   // Sites saved before v2 have none of the newer fields.
-  const d = { area: '', hours: '', about: '', nameAlt: '', tagline: '', story: '', owner: '', cover: '', years: 0, areas: [], gallery: [], items: [], ...data };
+  const d = { area: '', hours: '', about: '', nameAlt: '', tagline: '', story: '', owner: '', cover: '', years: 0, areas: [], gallery: [], items: [], upi: '', delivery: { pickup: true, home: false, charge: '', min: '' }, offer: { text: '', until: '' }, times: { open: '', close: '', off: [] }, ...data };
+  const OS = openState(d);
+  if (!d.hours && OS.hours) d.hours = OS.hours;
   const T = TYPES[d.type] || TYPES.other;
   const EN = d.lang === 'en';
   const L = (te, en) => (EN ? en : te);
@@ -51,12 +69,22 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   const words = [T.en, service ? L('WhatsApp లో book చెయ్యి', 'Book on WhatsApp') : L('WhatsApp లో order', 'Order on WhatsApp'), town, EN ? d.about : (d.nameAlt || T.te), d.hours].filter(Boolean);
   const strip = words.length >= 3 ? `<div class="strip" aria-hidden="true"><div class="mq">${[...words, ...words].map((w) => `<span>${esc(w)}</span><i>✺</i>`).join('')}</div></div>` : '';
 
+  // --- offer banner, hidden after its end date
+  const offerOn = d.offer.text && (!d.offer.until || d.offer.until >= istNow().date);
+  const offerHtml = offerOn ? `<div class="offer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><b>${esc(d.offer.text)}</b>${d.offer.until ? `<small>till ${fmtDate(d.offer.until)}</small>` : ''}</div>` : '';
+  const del = d.delivery || {};
+  const delChips = !service ? [del.pickup !== false ? 'Pickup from shop' : '', del.home ? `Home delivery${del.charge ? ` · ₹${esc(del.charge)}` : del.charge === '0' ? ' · free' : ''}` : '', del.home && del.min ? `Min order ₹${esc(del.min)}` : ''].filter(Boolean) : [];
+  const delHtml = delChips.length ? `<div class="del">${delChips.map((c) => `<span>${c}</span>`).join('')}</div>` : '';
+  // --- UPI: the customer's own UPI app opens with the shop's ID (and the basket total)
+  const upiBase = d.upi ? `upi://pay?pa=${encodeURIComponent(d.upi)}&pn=${encodeURIComponent(d.name)}&cu=INR` : '';
+  const payHtml = d.upi ? `<section class="pay"><div><b>Pay by UPI</b><span>${service ? 'After the work is done' : 'After the shop confirms your order'}</span></div><div class="upi"><code id="upiid">${esc(d.upi)}</code><button type="button" id="copyupi" class="cp2">Copy</button></div><a class="paybtn" id="paybtn" href="${esc(upiBase)}">Open UPI app</a><small>GPay · PhonePe · Paytm · any UPI app</small></section>` : '';
+
   // --- hero: owner's photo if they gave one, otherwise the drawings for their trade
   const heroPic = d.cover
     ? `<div class="hpic"><img src="/${esc(d.cover)}" alt="${esc(d.name)}" width="342" height="270"></div>`
     : `<div class="hart">${heroArt(d.type, p)}${d.owner ? `<img class="face" src="/${esc(d.owner)}" alt="" width="80" height="80">` : ''}</div>`;
   const badge = service
-    ? `<span class="badge"><span class="dot${d.open ? '' : ' off'}"></span>${d.open ? 'Available today' : 'Not available today'}</span>`
+    ? `<span class="badge"><span class="dot${OS.open ? '' : ' off'}"></span>${OS.now ? esc(OS.label.replace('Open now', 'Available now').replace('Closed now', 'Back')) : (OS.open ? 'Available today' : 'Not available today')}</span>`
     : `<span class="eyebrow">${esc(T.en.toUpperCase())}${town ? ` · ${esc(town.toUpperCase())}` : ''}</span>`;
   const hero = `<section class="hero"><div class="hin">${badge}
 <h1>${esc(h1a)}${h1b ? `<br><em>${esc(h1b)}</em>` : ''}</h1>
@@ -66,7 +94,7 @@ ${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : `<p class="tel
     : (items.length ? `<a class="b2" href="#menu">Prices${ic.arrow}</a>` : '')}</div></div>${heroPic}</section>`;
 
   // --- status line under the hero
-  const status = service ? '' : `<div class="status"><span class="st"><span class="dot${d.open ? '' : ' off'}"></span><b>${d.open ? 'Open today' : 'Closed today'}</b>${d.hours ? `<span>${esc(d.hours)}</span>` : ''}</span>${d.area ? `<a href="${esc(maps)}">Directions${ic.arrow}</a>` : ''}</div>`;
+  const status = service ? '' : `<div class="status"><span class="st"><span class="dot${OS.open ? '' : ' off'}"></span><b>${OS.now ? esc(OS.label) : (OS.open ? 'Open today' : 'Closed today')}</b>${d.hours && !OS.now ? `<span>${esc(d.hours)}</span>` : ''}</span>${d.area ? `<a href="${esc(maps)}">Directions${ic.arrow}</a>` : ''}</div>`;
 
   // --- service: quick facts
   const facts = service ? [
@@ -110,7 +138,7 @@ ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price aft
   // --- how it works
   const steps = service
     ? [['Message or call', 'Tell what you need, send a photo'], ['Fix a time', 'Today, or a day that suits you'], ['Done', 'Pay by cash or UPI']]
-    : [['Pick', 'Tap + on what you want'], ['Send', 'Your list opens in WhatsApp'], ['Collect', 'Pick up, or ask about delivery']];
+    : [['Pick', 'Tap + on what you want'], ['Send', 'Your list opens in WhatsApp'], ['Collect', del.home ? (del.pickup !== false ? 'Pick up, or get it delivered' : 'We deliver to your home') : 'Pick up from the shop']];
   const howHtml = `<section class="how"><h2>How it <em>works</em></h2>${steps.map(([a, b], k) => `<div class="step"><span class="n">${k + 1}</span><div><b>${a}</b><span>${b}</span></div></div>`).join('')}</section>`;
 
   // --- areas / visit card
@@ -130,11 +158,13 @@ ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price aft
 const q={},U={kg:'kg',piece:'pc',packet:'pkt',litre:'L',dozen:'dozen'};
 const bn=document.getElementById('bn'),bt=document.getElementById('bt'),send=document.getElementById('send');
 function link(){const ks=Object.keys(q).filter(k=>q[k]>0);if(!ks.length)return 'https://wa.me/91'+W+'?text='+encodeURIComponent(H+"I'd like to order:");let tot=0;const lines=ks.map(k=>{const it=I[k],n=q[k],u=U[it.u]?' ('+U[it.u]+')':'';tot+=it.p*n;return '• '+it.n+u+' × '+n+(it.p?' = ₹'+it.p*n:'')});return 'https://wa.me/91'+W+'?text='+encodeURIComponent(H+'My order:\\n'+lines.join('\\n')+(tot?'\\nTotal: ₹'+tot:''))}
-function paint(){let c=0,t=0;for(const k in q){c+=q[k];t+=q[k]*I[k].p}if(bn){bn.textContent=c?c+(c>1?' items':' item')+(t?' · ₹'+t:''):'Tap + to add items';bt.textContent=c?'Send order':'Your order';send.href=link()}
+const pb=document.getElementById('paybtn'),PB=pb&&pb.getAttribute('href');
+function paint(){let c=0,t=0;for(const k in q){c+=q[k];t+=q[k]*I[k].p}if(pb){pb.href=t?PB+'&am='+t:PB;pb.textContent=t?'Pay ₹'+t+' by UPI':'Open UPI app'}if(bn){bn.textContent=c?c+(c>1?' items':' item')+(t?' · ₹'+t:''):'Tap + to add items';bt.textContent=c?'Send order':'Your order';send.href=link()}
 document.querySelectorAll('[data-add]').forEach(a=>{const n=q[a.dataset.add]||0;a.classList.toggle('on',n>0);a.dataset.n=n||''})}
 if(!S)document.addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(!a)return;e.preventDefault();const k=a.dataset.add;q[k]=(q[k]||0)+1;paint();a.animate&&a.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:220})});
 if(!S&&bn)document.querySelector('.bt').addEventListener('click',()=>{for(const k in q)delete q[k];paint()});
 const s=document.getElementById('q');if(s){const none=document.getElementById('none');s.addEventListener('input',()=>{const v=s.value.trim().toLowerCase();let n=0;document.querySelectorAll('.menu .row').forEach(r=>{const ok=!v||r.dataset.n.includes(v);r.hidden=!ok;if(ok)n++});document.querySelectorAll('.grp').forEach(g=>{g.hidden=!g.querySelector('.row:not([hidden])')});none.hidden=n>0})}
+const cu=document.getElementById('copyupi');if(cu)cu.addEventListener('click',()=>{const v=document.getElementById('upiid').textContent;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{cu.textContent='Copied'},()=>{cu.textContent='Hold to copy'})});
 paint()})()</script>`;
 
   return `<!doctype html><html lang="${EN ? 'en' : 'te'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -233,12 +263,19 @@ footer{padding:44px 18px 0;text-align:center}
 .bt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15;cursor:default}.bt small{font-size:13px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bt b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bc{width:48px;height:48px;border-radius:24px;border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .bs{height:48px;padding:0 18px;border-radius:24px;background:#25A35A;color:#fff;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;text-decoration:none;flex-shrink:0}
+.offer{margin:10px 12px 0;padding:12px 16px;border-radius:18px;background:var(--acc);color:var(--ink);display:flex;align-items:center;gap:10px;font-size:16px}.offer b{flex:1}.offer small{font-size:13px;opacity:.8;white-space:nowrap}
+.del{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 0}.del span{min-height:34px;padding:0 12px;border-radius:17px;background:var(--soft);display:flex;align-items:center;font-size:14px;font-weight:600}
+.pay{margin:34px 12px 0;padding:22px;border-radius:32px;background:#fff;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);display:flex;flex-direction:column;gap:12px}
+.pay b{display:block;font:600 22px Fraunces,'Tiro Telugu',serif}.pay span{color:var(--mut);font-size:15px}.pay small{color:var(--mut);font-size:13px;text-align:center}
+.upi{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:16px;padding:6px 6px 6px 14px}.upi code{flex:1;font:600 16px ui-monospace,monospace;overflow-wrap:anywhere}
+.cp2{min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--ink);color:var(--cream);font:inherit;font-weight:600}
+.paybtn{min-height:52px;border-radius:26px;background:var(--hero);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;font-size:16px}
 @media (prefers-reduced-motion:reduce){.mq{animation:none}html{scroll-behavior:auto}}
 @media (min-width:700px){main{padding-top:20px}.hero{margin:4px 0 0}}
 </style></head><body><main>
 ${strip}
 <header class="top"><a class="logo" href="#"><span class="mk">${esc((d.name.trim()[0] || '·').toUpperCase())}</span><span><b>${esc(d.name)}</b><small>${esc(T.en)}${town ? ` · ${esc(town)}` : ''}</small></span></a></header>
-${hero}${status}${factsHtml}${bestHtml}${svcHtml}${galHtml}${storyHtml}${menuHtml}${howHtml}${areasHtml}${timeHtml}${visitHtml}
+${offerHtml}${hero}${status}${delHtml}${factsHtml}${bestHtml}${svcHtml}${galHtml}${storyHtml}${menuHtml}${howHtml}${areasHtml}${timeHtml}${payHtml}${visitHtml}
 ${foot}
 </main>${bar}${script}</body></html>`;
 }

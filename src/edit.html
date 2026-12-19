@@ -133,6 +133,17 @@
           h('a', { class: 'ghost', href: '/s/' + slug, target: '_blank', rel: 'noopener', text: 'Site చూడు · View site' }))),
       h('div', {}, h('label', { text: 'Website భాష · Website language' }), h('div', { class: 'seg', role: 'radiogroup' },
         ...[['te', 'తెలుగు + English'], ['en', 'English only']].map(([v, l]) => h('button', { type: 'button', role: 'radio', class: (data.lang || 'te') === v ? 'on' : '', 'aria-checked': String((data.lang || 'te') === v), on: { click: () => { data.lang = v; dirty(); editScreen(); } } }, l)))),
+      (() => {
+        data.offer = { text: '', until: '', ...(data.offer || {}) };
+        const off = h('input', { maxlength: 60, placeholder: 'Sankranti offer: 10% off', 'aria-label': 'Offer' }); off.value = data.offer.text;
+        const til = h('input', { type: 'date', 'aria-label': 'Offer until' }); til.value = data.offer.until;
+        const upi = h('input', { maxlength: 100, autocapitalize: 'none', placeholder: 'yourname@ybl', 'aria-label': 'UPI ID' }); upi.value = data.upi || '';
+        off.addEventListener('input', () => { data.offer.text = off.value; dirty(); });
+        til.addEventListener('input', () => { data.offer.until = til.value; dirty(); });
+        upi.addEventListener('input', () => { data.upi = upi.value.trim(); dirty(); });
+        return h('details', { class: 'card extras' }, h('summary', { text: 'ఆఫర్, UPI · Offer & UPI' }),
+          h('label', { text: 'ఆఫర్ · Offer' }), off, h('label', { text: 'ఎప్పటి వరకు · Until' }), til, h('label', { text: 'UPI ID' }), upi);
+      })(),
       openBtn, tools, search, list,
       h('button', { class: 'add', type: 'button', on: { click: () => { data.items.push({ name: '', price: '', unit: SERVICE_TYPES.includes(data.type) ? 'from' : 'kg', inStock: true, photo: '' }); dirty(); editScreen(); } } }, '+ కొత్త item · Add item'),
       h('div', { class: 'grow' }), msg, okBox, saveBtn, help('సహాయం కావాలా?', 'Need help? WhatsApp us', slug));
