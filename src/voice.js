@@ -74,6 +74,7 @@ export async function itemsFromText(env, text, known = []) {
     temperature: 0.1,
   });
   const items = findItems(out);
+  if (!items.length) itemsFromText.lastShape = [typeof out, out && typeof out === 'object' ? Object.keys(out).join(',') : '', typeof out?.response, Array.isArray(out?.response?.items) ? 'items:' + out.response.items.length : ''].join('|');
   if (!items.length) console.log('voice: no items, shape', typeof out, out && Object.keys(out), typeof out?.response, String(JSON.stringify(out)).slice(0, 300));
   return items.slice(0, 300).map((it) => ({
     name: String(it.name || '').slice(0, 50),

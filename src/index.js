@@ -101,7 +101,8 @@ const api = {
     if (text.length < 2) return err('empty', 'ఏమీ వినిపించలే, మళ్ళీ చెప్పు', "Didn't catch that, please try again");
     let items;
     try { items = await itemsFromText(env, text, known); } catch (e) { return err('ai', 'ఇప్పుడు అర్థం కాలే, మళ్ళీ try చెయ్యి', "Couldn't read that right now, please try again", 503); }
-    if (!items.length) return err('none', 'Items అర్థం కాలే, మళ్ళీ చెప్పు', "Couldn't find items, please try again");
+    if (!items.length) return json({ ok: false, code: 'none', te: 'Items అర్థం కాలే, మళ్ళీ చెప్పు', en: "Couldn't find items, please try again", shape: itemsFromText.lastShape || '' }, 400);
+    if (false) return err('none', 'Items అర్థం కాలే, మళ్ళీ చెప్పు', "Couldn't find items, please try again");
     return json({ ok: true, text, items });
   },
 
