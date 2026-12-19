@@ -10,6 +10,8 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@fontsource-variable/anek-telugu": "^5.3.1",
+    "@fontsource/tiro-telugu": "^5.3.1",
     "qrcode-generator": "^2.0.4",
     "wrangler": "^4.176.0"
   }

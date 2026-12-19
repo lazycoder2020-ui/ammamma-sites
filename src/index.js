@@ -10,7 +10,7 @@ const MAX_PHOTO = 600 * 1024;
 const LOCK_MS = 15 * 60 * 1000;
 
 const appCsp = (n) =>
-  `default-src 'none'; script-src 'nonce-${n}' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
+  `default-src 'none'; script-src 'nonce-${n}' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
 
 const page = (tpl, env, extra = {}) => {
   const n = nonce();
@@ -156,6 +156,7 @@ export default {
       if (method === 'GET' && (path === '/' || path === '/new')) return page(BUILDER, env);
       if (method === 'GET' && path === '/app.css') return new Response(CSS, { headers: securityHeaders({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }) });
       if (method === 'GET' && path === '/health') return json({ ok: true });
+      if (method === 'GET' && path.startsWith('/fonts/')) { const r = await env.ASSETS.fetch(request); const out = new Response(r.body, r); out.headers.set('Cache-Control', 'public, max-age=31536000, immutable'); return out; }
       if (method === 'GET' && path === '/favicon.ico') return new Response(null, { status: 204 });
 
       let m;

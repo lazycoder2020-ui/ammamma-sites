@@ -20,3 +20,8 @@ bucket_name = "ammamma-sites-photos"
 SITE_NAME = "Ammamma Sites"
 # TURNSTILE_SITEKEY = ""   # set to turn on the human check
 # Secrets (set with `wrangler secret put`): ADMIN_TOKEN, TURNSTILE_SECRET
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = true
