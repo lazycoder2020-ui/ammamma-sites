@@ -10,7 +10,7 @@ fallthrough = true
 [[d1_databases]]
 binding = "DB"
 database_name = "ammamma-sites"
-database_id = "local-dev-placeholder"
+database_id = "26a1a5fa-4b0e-4740-913e-c62eb7d182df"
 
 [[r2_buckets]]
 binding = "PHOTOS"
