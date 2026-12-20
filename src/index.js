@@ -22,7 +22,7 @@ const appOrigin = (env, fallback) => (domainLive(env) ? `https://sites.${env.BAS
 const shopUrl = (env, fallback, slug) => (domainLive(env) ? `https://${slug}.${env.BASE_DOMAIN}` : `${fallback}/s/${slug}`);
 const redirect = (to, status = 301) => new Response(null, { status, headers: securityHeaders({ Location: to, 'Cache-Control': 'public, max-age=3600' }) });
 const LOCK_MS = 15 * 60 * 1000;
-const RECOVER_LOCK_MS = 24 * 60 * 60 * 1000;
+const RECOVER_PER_DAY = 3, RECOVER_MAX = 9;
 const waDigits = (v) => String(v ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
 
 const appCsp = (n) =>
@@ -178,28 +178,34 @@ const api = {
   },
 
   // Get back in with WhatsApp number + PIN, without the old link. Gives a fresh edit link.
-  // Five wrong tries lock this site for 24 hours, so a PIN can't be guessed.
+  // The WhatsApp number is public (it's on the order button), so the PIN is the real lock here:
+  //  - at most 3 wrong tries a day per site, and 9 wrong tries ever. After that this way in is
+  //    switched off for that site; only the owner's edit link (or our support) can open it.
+  //    So a stranger guessing has at most a 9-in-10,000 chance, ever.
+  //  - these tries are counted apart from the edit-link lock, so a stranger can't lock the
+  //    real owner out of editing.
   async recover(request, env, origin) {
     const ip = await clientKey(request);
     if (!(await allow(env, 'recover:' + ip, LIMITS.recoversPerDay))) return err('limit', 'ఇవాళ్టికి చాలు, రేపు try చెయ్యి', 'Too many tries today. Try tomorrow', 429);
     const body = await readJson(request);
     const row = await loadShop(env, String(body?.slug || ''));
     if (!row || row.status !== 'live') return err('not_found', 'ఈ shop దొరకలే', 'Shop not found', 404);
-    const now = Date.now();
-    if (row.locked_until > now) {
-      const hrs = Math.ceil((row.locked_until - now) / 3600000);
-      return err('locked', `చాలా సార్లు తప్పు. ${hrs} గంటల తర్వాత try చెయ్యి, లేదా మాకు WhatsApp చెయ్యి`, `Too many wrong tries. Try again in ${hrs} h, or WhatsApp us`, 429);
-    }
+    const kAll = 'recfail:' + row.slug, kDay = 'recday:' + row.slug, day = new Date().toISOString().slice(0, 10);
+    const count = async (k, d) => ((await env.DB.prepare('SELECT n FROM hits WHERE k = ? AND day = ?').bind(k, d).first())?.n || 0);
+    if ((await count(kAll, 'all')) >= RECOVER_MAX) return err('recovery_off', 'చాలా సార్లు తప్పు PIN వచ్చింది, ఈ దారి మూసేశాం. నీ edit link వాడు, లేదా మాకు WhatsApp చెయ్యి', 'Too many wrong PINs, so this way in is closed for safety. Use your edit link, or WhatsApp us', 423);
+    if ((await count(kDay, day)) >= RECOVER_PER_DAY) return err('locked', 'ఇవాళ్టికి చాలు. రేపు try చెయ్యి, లేదా మాకు WhatsApp చెయ్యి', 'Too many wrong tries today. Try tomorrow, or WhatsApp us', 429);
     const d = JSON.parse(row.data);
     const { hash } = await hashPin(String(body?.pin || ''), row.pin_salt);
     if (waDigits(body?.whatsapp) === d.whatsapp && same(hash, row.pin_hash)) {
       const token = randomToken();
-      await env.DB.prepare('UPDATE shops SET edit_hash = ?, fails = 0 WHERE slug = ?').bind(await sha256(token), row.slug).run();
+      await env.DB.batch([
+        env.DB.prepare('UPDATE shops SET edit_hash = ? WHERE slug = ?').bind(await sha256(token), row.slug),
+        env.DB.prepare('DELETE FROM hits WHERE k IN (?, ?)').bind(kAll, kDay),
+      ]);
       return json({ ok: true, token, data: d, editUrl: `${appOrigin(env, origin)}/edit/${row.slug}#k=${token}` });
     }
-    const fails = row.fails + 1;
-    if (fails >= 5) await env.DB.prepare('UPDATE shops SET fails = 0, locked_until = ? WHERE slug = ?').bind(now + RECOVER_LOCK_MS, row.slug).run();
-    else await env.DB.prepare('UPDATE shops SET fails = ? WHERE slug = ?').bind(fails, row.slug).run();
+    const bump = (k, d2) => env.DB.prepare('INSERT INTO hits (k, day, n) VALUES (?1, ?2, 1) ON CONFLICT(k, day) DO UPDATE SET n = n + 1').bind(k, d2);
+    await env.DB.batch([bump(kAll, 'all'), bump(kDay, day)]);
     return err('bad_pin', 'WhatsApp number లేదా PIN తప్పు', 'Wrong WhatsApp number or PIN', 403);
   },
 
