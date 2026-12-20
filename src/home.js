@@ -35,7 +35,7 @@ ${offer ? `<div class="moff">🏷 ${esc(offer)}</div>` : ''}
 <div class="mbar"><span>Your order</span><em>Send</em></div></div>`;
 }
 
-export function renderHome({ nonce, count, towns, recent, support, mapUrl }) {
+export function renderHome({ nonce, count, towns, recent, support, email = 'support@annamboxtechnologies.com', mapUrl }) {
   const shopsT = Object.entries(TYPES).filter(([k, v]) => v.kind === 'shop' && k !== 'other');
   const svcT = Object.entries(TYPES).filter(([k, v]) => v.kind === 'service' && k !== 'service');
   const tile = ([k, v]) => { const p = PALETTES[k] || PALETTES.other; return `<a class="trade" href="/new?t=${k}" style="--h:${p.hero};--a:${p.accent}"><span class="dot"></span><b>${esc(v.en)}</b>${t(esc(v.te))}</a>`; };
@@ -57,7 +57,7 @@ export function renderHome({ nonce, count, towns, recent, support, mapUrl }) {
     ['How do I change prices later?', 'Prices ఎలా మార్చాలి?', 'Open the edit link we send to your WhatsApp, enter your PIN, change anything. It’s live instantly.'],
     ['Who gets the money?', 'డబ్బు ఎవరికి?', 'You do. Customers pay your UPI ID directly, or cash when they collect. We never handle payments.'],
     ['I do a service, not a shop. Can I use it?', 'Shop లేదు, service చేస్తా', 'Yes — electricians, tailors, tutors, drivers, beauty parlours, repairs, rentals. Customers book you on WhatsApp.'],
-    ['What if I get stuck?', 'అర్థం కాకపోతే?', 'WhatsApp us and a real person helps you finish.'],
+    ['What if I get stuck?', 'అర్థం కాకపోతే?', `WhatsApp us or email ${email} and a real person helps you finish.`],
   ];
   const recentHtml = recent.length
     ? `<div class="recent">${recent.map((r) => { const p = PALETTES[r.t] || PALETTES.other; return `<a class="rc" href="${esc(r.u)}"><span class="rm" style="background:${p.hero}">${esc((r.n.trim()[0] || '·').toUpperCase())}</span><span><b>${esc(r.n)}</b><small>${esc((TYPES[r.t] || TYPES.other).en)}${r.tw ? ' · ' + esc(title(r.tw)) : ''}</small></span><i>→</i></a>`; }).join('')}</div>`
@@ -232,11 +232,11 @@ footer{padding:36px 0 120px;color:var(--muted);font-size:14px;display:flex;flex-
 <section class="wrap rv"><div class="end">
   <div class="eyebrow" style="color:var(--gold)">Free · 2 minutes</div><h2>Your son is busy. <em>You're not.</em></h2>${t('<span class="h2t" style="color:rgba(246,242,234,.8)">నీ కొడుకు help అక్కర్లే. నువ్వే చేసుకో.</span>')}
   <div class="ctas" style="margin-top:22px"><a class="btn pri" href="/new">Make my website <span class="ar">→</span></a></div>
-  <div class="edit"><span>Already have one? Open the edit link in your WhatsApp.</span>${wa ? `<a href="${esc(wa)}">Lost it? WhatsApp us</a>` : ''}</div>
+  <div class="edit"><span>Already have one? Open the edit link in your WhatsApp.</span>${wa ? `<a href="${esc(wa)}">Lost it? WhatsApp us</a>` : ''}<a href="mailto:${esc(email)}">${esc(email)}</a></div>
 </div></section>
 
 <footer class="wrap"><a class="logo" href="/"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2B33D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/></svg></span>Ammamma <i>Sites</i></a>
-<a href="${esc(mapUrl)}">Live map</a><a href="https://www.youtube.com/@annambox">YouTube</a>${wa ? `<a href="${esc(wa)}">Help on WhatsApp</a>` : ''}<span>© Annambox Technologies Ltd</span></footer>
+<a href="${esc(mapUrl)}">Live map</a><a href="https://www.youtube.com/@annambox">YouTube</a>${wa ? `<a href="${esc(wa)}">Help on WhatsApp</a>` : ''}<a href="mailto:${esc(email)}">✉ ${esc(email)}</a><span>© Annambox Technologies Ltd</span></footer>
 
 <div class="sticky" id="sticky"><a class="btn pri" href="/new"><span>${t('Website చెయ్యి · ')}Make my website, free</span> <span class="ar">→</span></a></div>
 

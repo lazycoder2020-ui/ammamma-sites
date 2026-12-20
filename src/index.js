@@ -273,7 +273,7 @@ export default {
         ]);
         const recent = (rec || []).map((r) => { const d = JSON.parse(r.data); return { u: shopUrl(env, url.origin, r.slug), n: d.name, t: d.type, tw: d.town || '' }; });
         const n = nonce();
-        return html(renderHome({ nonce: n, count: (cnt && cnt.n) || 0, towns: (tw || []).map((r) => r.tw).filter(Boolean), recent, support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), mapUrl: '/map' }), { csp: mapCsp(n), cache: 'public, max-age=60' });
+        return html(renderHome({ nonce: n, count: (cnt && cnt.n) || 0, towns: (tw || []).map((r) => r.tw).filter(Boolean), recent, support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), email: env.SUPPORT_EMAIL || 'support@annamboxtechnologies.com', mapUrl: '/map' }), { csp: mapCsp(n), cache: 'public, max-age=60' });
       }
       if (method === 'GET' && path === '/app.css') return new Response(CSS, { headers: securityHeaders({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }) });
       if (method === 'GET' && path === '/health') return json({ ok: true });
