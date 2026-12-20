@@ -5,8 +5,8 @@ import { PALETTES } from './art.js';
 import { openState } from './page.js';
 
 const FONT = '<link rel="stylesheet" href="/fonts/fonts.css">';
-const TILE = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-export const MAP_IMG = 'https://*.basemaps.cartocdn.com';
+const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const MAP_IMG = 'https://tile.openstreetmap.org';
 const istDate = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const titleCase = (t) => String(t || '').split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 
@@ -91,7 +91,7 @@ ${FONT}<link rel="stylesheet" href="/leaflet/leaflet.css"><meta name="theme-colo
   const T = JSON.parse(document.getElementById('types').textContent);
   const $ = (id) => document.getElementById(id);
   const map = L.map('map', { zoomControl: false, preferCanvas: false, worldCopyJump: true }).setView([20.6, 78.9], 5);
-  L.tileLayer('${TILE}', { subdomains: 'abcd', maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(map);
+  L.tileLayer('${TILE}', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
   const layer = L.layerGroup().addTo(map);
   let filt = 'all', q = '';
   const col = (d) => (T[d.t] || T.other).c;
@@ -243,7 +243,7 @@ td{padding:9px 8px;border-bottom:1px solid #F3EEE5;vertical-align:middle}td a{co
     $('rf').addEventListener('click', load);
     $('lo').addEventListener('click', () => { try { sessionStorage.removeItem('as-admin'); } catch (e) {} location.reload(); });
     const map = L.map('map', { zoomControl: true }).setView([20.6, 78.9], 5);
-    L.tileLayer('${TILE}', { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+    L.tileLayer('${TILE}', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '© OpenStreetMap contributors' }).addTo(map);
     const pts = sites.filter((s) => s.la != null);
     pts.forEach((s) => {
       const c = s.status === 'live' ? (T[s.t] || T.other).c : '#9a948a';
