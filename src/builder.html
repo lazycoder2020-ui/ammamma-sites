@@ -48,6 +48,14 @@
   let S = { step: 0, d: EMPTY(), pin: '', pin2: '', result: null };
   try { const saved = JSON.parse(localStorage.getItem('as-draft') || 'null'); if (saved && saved.d) S = { ...S, d: { ...S.d, ...saved.d }, step: saved.step && saved.step < at('pin') ? saved.step : 0 }; } catch (e) {}
   const save = () => { try { localStorage.setItem('as-draft', JSON.stringify({ d: S.d, step: S.step })); } catch (e) {} };
+  // The landing page lives at "/"; the builder at /new opens straight on "What do you do?".
+  // /new?t=tailor pre-picks the trade tapped on the landing page.
+  const ON_NEW = location.pathname === '/new';
+  if (ON_NEW) {
+    const pick = new URLSearchParams(location.search).get('t');
+    if (pick && TYPES.some((x) => x[0] === pick) && pick !== S.d.type && (!S.d.name || S.step <= 1)) { S.d.type = pick; S.d.items.forEach((it) => { if (!it.name.trim()) it.unit = ({ hotel: 'plate', milk: 'litre', driver: 'km', rent: 'month' })[pick] || (['electrician', 'tailor', 'beauty', 'tutor', 'repair', 'service'].includes(pick) ? 'from' : 'kg'); }); }
+    if (S.step === 0) S.step = 1;
+  }
 
   // English-only mode: every "తెలుగు · English" pair shows just the English part.
   let EN = false; try { EN = localStorage.getItem('as-lang') === 'en'; } catch (e) {}
@@ -73,7 +81,7 @@
   const svg = (d, size = 40, color = '#18201A') => h('span', { 'aria-hidden': 'true', html: `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>` });
   // Each step is a page in the phone's history, so the phone's Back button goes one step back
   // instead of leaving the builder.
-  const show = (n) => { S.step = n; msgBox.hidden = true; save(); render(); window.scrollTo(0, 0); };
+  const show = (n) => { if (n === 0 && ON_NEW && !S.result) { location.assign('/'); return; } S.step = n; msgBox.hidden = true; save(); render(); window.scrollTo(0, 0); };
   const hi = () => (history.state && history.state.i) || 0;
   const go = (n) => { if (n === S.step) return show(n); history.pushState({ as: n, i: hi() + 1 }, ''); show(n); };
   const back = () => { if (hi() > 0) history.back(); else { const n = Math.max(0, S.step - 1); history.replaceState({ as: n, i: 0 }, ''); show(n); } };

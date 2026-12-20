@@ -4,6 +4,7 @@ import { renderShop, renderPoster, simplePage, SHOP_CSP, shopCsp } from './rende
 import { LISTS } from './lists.js';
 import { renderTown, statusSvg, statusPage } from './extras.js';
 import { renderMap, renderAdmin, dot, MAP_IMG } from './map.js';
+import { renderHome } from './home.js';
 import { transcribe, itemsFromText } from './voice.js';
 import BUILDER from './builder.html';
 import EDITOR from './edit.html';
@@ -263,7 +264,17 @@ export default {
         if (path === '/' || path === '/new' || path.startsWith('/edit/')) return redirect(`https://sites.${base}${path}`);
       }
       if (sub === 'sites' && method === 'GET' && (m0 = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster)?\/?$/))) return redirect(`https://${m0[1]}.${base}/${m0[2] ? 'poster' : ''}`);
-      if (method === 'GET' && (path === '/' || path === '/new')) return page(BUILDER, env);
+      if (method === 'GET' && path === '/new') return page(BUILDER, env);
+      if (method === 'GET' && path === '/') {
+        const [{ results: rec }, { results: tw }, cnt] = await Promise.all([
+          env.DB.prepare("SELECT slug, data FROM shops WHERE status = 'live' AND json_extract(data, '$.listed') = 1 ORDER BY created_at DESC LIMIT 6").all(),
+          env.DB.prepare("SELECT json_extract(data, '$.town') AS tw, COUNT(*) AS n FROM shops WHERE status = 'live' AND json_extract(data, '$.listed') = 1 AND json_extract(data, '$.town') != '' GROUP BY tw ORDER BY n DESC LIMIT 20").all(),
+          env.DB.prepare("SELECT COUNT(*) AS n FROM shops WHERE status = 'live'").first(),
+        ]);
+        const recent = (rec || []).map((r) => { const d = JSON.parse(r.data); return { u: shopUrl(env, url.origin, r.slug), n: d.name, t: d.type, tw: d.town || '' }; });
+        const n = nonce();
+        return html(renderHome({ nonce: n, count: (cnt && cnt.n) || 0, towns: (tw || []).map((r) => r.tw).filter(Boolean), recent, support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), mapUrl: '/map' }), { csp: mapCsp(n), cache: 'public, max-age=60' });
+      }
       if (method === 'GET' && path === '/app.css') return new Response(CSS, { headers: securityHeaders({ 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }) });
       if (method === 'GET' && path === '/health') return json({ ok: true });
       if (method === 'GET' && path.startsWith('/fonts/')) { const r = await env.ASSETS.fetch(request); const out = new Response(r.body, r); out.headers.set('Cache-Control', 'public, max-age=31536000, immutable'); out.headers.set('Access-Control-Allow-Origin', '*'); return out; }
