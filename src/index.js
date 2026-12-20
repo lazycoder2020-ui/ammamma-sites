@@ -183,7 +183,8 @@ const mapCsp = (n) => `default-src 'none'; script-src 'nonce-${n}'; img-src 'sel
 async function admin(request, env, path, origin) {
   const auth = request.headers.get('Authorization') || '';
   const ip = await clientKey(request);
-  if (!env.ADMIN_TOKEN || !same(auth, `Bearer ${env.ADMIN_TOKEN}`)) {
+  const tok = String(env.ADMIN_TOKEN || '').trim();
+  if (!tok || !same(auth.trim(), `Bearer ${tok}`)) {
     // Wrong keys are counted per visitor so the key can't be guessed.
     if (!(await allow(env, 'adminfail:' + ip, LIMITS.adminFailsPerDay))) return json({ ok: false, error: 'limit' }, 429);
     return new Response('Not found', { status: 404 });
