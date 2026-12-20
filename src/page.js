@@ -28,7 +28,7 @@ function price(it) {
 const istNow = () => { const t = new Date(Date.now() + 330 * 60000); return { day: t.getUTCDay(), min: t.getUTCHours() * 60 + t.getUTCMinutes(), date: t.toISOString().slice(0, 10) }; };
 const mins = (hm) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
 const fmt12 = (hm) => { let [h, m] = hm.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return m ? `${h}:${String(m).padStart(2, '0')} ${ap}` : `${h} ${ap}`; };
-function openState(d) {
+export function openState(d) {
   const t = d.times || {};
   if (!t.open || !t.close) return { open: d.open !== false, label: d.hours || '' };
   const now = istNow();
@@ -61,7 +61,7 @@ export function renderShop(slug, data, { origin = '', preview = false, nonce = '
   const title = d.nameAlt && d.lang !== 'en' ? `${d.name} · ${d.nameAlt}` : d.name;
   const hello = EN ? `Hi ${d.name}! ` : HI ? `नमस्ते ${d.name}! ` : `నమస్తే ${d.name}! `;
   const orderAll = waLink(d.whatsapp, service ? `${hello}I'd like to book a visit.` : `${hello}I'd like to order:`);
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.name} ${d.area}`)}`;
+  const maps = d.geo && !service ? `https://www.google.com/maps/dir/?api=1&destination=${d.geo.lat},${d.geo.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.name} ${d.area}`)}`;
   const town = (d.area.split(',').pop() || '').trim();
   const items = d.items.map((it, i) => ({ ...it, i }));
   const live = items.filter((it) => it.inStock);
@@ -96,7 +96,7 @@ ${EN ? (d.about ? `<p class="tel en">${esc(d.about)}</p>` : '') : HI ? `<p class
     : (items.length ? `<a class="b2" href="#menu">Prices${ic.arrow}</a>` : '')}</div></div>${heroPic}</section>`;
 
   // --- status line under the hero
-  const status = service ? '' : `<div class="status"><span class="st"><span class="dot${OS.open ? '' : ' off'}"></span><b>${OS.now ? esc(OS.label) : (OS.open ? 'Open today' : 'Closed today')}</b>${d.hours && !OS.now ? `<span>${esc(d.hours)}</span>` : ''}</span>${d.area ? `<a href="${esc(maps)}">Directions${ic.arrow}</a>` : ''}</div>`;
+  const status = service ? '' : `<div class="status"><span class="st"><span class="dot${OS.open ? '' : ' off'}"></span><b>${OS.now ? esc(OS.label) : (OS.open ? 'Open today' : 'Closed today')}</b>${d.hours && !OS.now ? `<span>${esc(d.hours)}</span>` : ''}</span>${d.area || d.geo ? `<a href="${esc(maps)}">Directions${ic.arrow}</a>` : ''}</div>`;
 
   // --- service: quick facts
   const facts = service ? [
@@ -151,7 +151,7 @@ ${items.some((it) => it.unit === 'from') ? `<p class="note">${L('Final price aft
   const timeHtml = service && d.hours ? `<section class="time"><b>${L('Timings · సమయం', 'Timings', 'Timings · समय')}</b><span>${esc(d.hours)}</span></section>` : '';
   const visitHtml = !service && d.area ? `<section class="visit"><svg width="100%" height="140" viewBox="0 0 366 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="366" height="140" fill="${p.soft}"/><path d="M-10 36L380 64M-10 112L380 90M90-10L118 150M252-10L232 150" stroke="${p.cream}" stroke-width="14"/><path d="M-10 36L380 64" stroke="#fff" stroke-width="2" stroke-dasharray="8 8" opacity=".7"/><circle cx="180" cy="72" r="22" fill="${p.hero}"/><path d="M180 56Q192 56 192 68Q192 78 180 92Q168 78 168 68Q168 56 180 56Z" fill="${p.cream}"/><circle cx="180" cy="68" r="5" fill="${p.hero}"/></svg><div class="vin"><b>${esc(d.area)}</b>${d.hours ? `<span>${esc(d.hours)}</span>` : ''}<a href="${esc(maps)}">Get directions${ic.arrow}</a></div></section>` : '';
 
-  const foot = `<footer><div class="big">${esc(d.name)}</div>${d.nameAlt && !EN ? `<div class="te2">${esc(d.nameAlt)}</div>` : ''}${d.listed !== false && d.town ? `<a class="more" href="${esc(home)}town/${esc(d.town)}">More in ${esc(d.town.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))}${ic.arrow}</a>` : ''}<a class="made" href="${esc(home)}">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>`;
+  const foot = `<footer><div class="big">${esc(d.name)}</div>${d.nameAlt && !EN ? `<div class="te2">${esc(d.nameAlt)}</div>` : ''}${d.listed !== false && d.town ? `<a class="more" href="${esc(home)}town/${esc(d.town)}">More in ${esc(d.town.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))}${ic.arrow}</a>` : ''}${d.listed !== false && d.geo ? `<a class="more" href="${esc(home)}map">See on the live map${ic.arrow}</a>` : ''}<a class="made" href="${esc(home)}">Made free with Ammamma Sites</a>${preview ? '' : `<form method="post" action="/r/${esc(slug)}" class="report"><button type="submit">Report this page</button></form>`}</footer>`;
 
   const bar = service
     ? `<nav class="bar" aria-label="Book"><div class="bin"><div class="bt"><small>${esc(T.en)}${town ? ` · ${esc(town)}` : ''}</small><b>${esc(d.name)}</b></div><a class="bc" href="tel:+91${esc(d.whatsapp)}" aria-label="Call">${ic.call}</a><a class="bs" href="${esc(orderAll)}">${ic.wa}Book</a></div></nav>`

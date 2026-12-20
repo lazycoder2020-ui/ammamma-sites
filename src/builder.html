@@ -208,6 +208,7 @@
       const ab = h('textarea', { id: 'ab', maxlength: 200, placeholder: 'ఇంట్లో చేసిన పచ్చళ్ళు, 20 ఏళ్ల నుంచి · Homemade since 2005' }); ab.value = S.d.about;
       return [top(), head(isSvc() ? 'ఎక్కడ ఉంటవ్? ఎప్పుడు?' : 'Shop ఎక్కడ? ఎప్పుడు?', isSvc() ? 'Where are you based, and when do you work?' : 'Where and when are you open?'),
         h('div', {}, h('label', { for: 'ar', text: 'ఊరు · Village or area' }), a),
+        window.AS.geo(() => S.d.geo || null, (v) => { S.d.geo = v; save(); }, isSvc()),
         h('div', {}, h('label', { for: 'hr', text: 'సమయం · Timings' }), t),
         h('div', {}, h('label', { for: 'ab', text: 'నీ shop గురించి ఒక line (optional) · One line about your shop' }), ab),
         h('div', { class: 'grow' }), next('తర్వాత', 'Next', () => { S.d.area = a.value.trim(); S.d.hours = t.value.trim(); S.d.about = ab.value.trim(); go(at('more')); })];

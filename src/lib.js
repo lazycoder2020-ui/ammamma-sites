@@ -34,7 +34,7 @@ export function securityHeaders(extra = {}) {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'X-Frame-Options': 'SAMEORIGIN',
-    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()',
+    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(self)',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     ...extra,
   };

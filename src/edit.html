@@ -142,7 +142,8 @@
         til.addEventListener('input', () => { data.offer.until = til.value; dirty(); });
         upi.addEventListener('input', () => { data.upi = upi.value.trim(); dirty(); });
         return h('details', { class: 'card extras' }, h('summary', { text: 'ఆఫర్, UPI · Offer & UPI' }),
-          h('label', { text: 'ఆఫర్ · Offer' }), off, h('label', { text: 'ఎప్పటి వరకు · Until' }), til, h('label', { text: 'UPI ID' }), upi);
+          h('label', { text: 'ఆఫర్ · Offer' }), off, h('label', { text: 'ఎప్పటి వరకు · Until' }), til, h('label', { text: 'UPI ID' }), upi,
+          h('label', { text: 'Map లో location · Map location' }), window.AS.geo(() => data.geo || null, (v) => { data.geo = v; dirty(); }, SERVICE_TYPES.includes(data.type)));
       })(),
       openBtn, tools, search, list,
       h('button', { class: 'add', type: 'button', on: { click: () => { data.items.push({ name: '', price: '', unit: SERVICE_TYPES.includes(data.type) ? 'from' : 'kg', inStock: true, photo: '' }); dirty(); editScreen(); } } }, '+ కొత్త item · Add item'),

@@ -27,7 +27,7 @@ export function renderTown(town, shops, { siteUrl, filter = '', nonce = '' }) {
 <style>
 *{box-sizing:border-box}body{margin:0;background:#F6F2EA;color:#18201A;font:16px/1.5 'Anek Telugu',system-ui,sans-serif}
 main{max-width:560px;margin:0 auto;padding:0 0 40px}
-.hero{margin:12px;border-radius:36px;background:#18201A;color:#F6F2EA;padding:30px 24px 26px}
+.mapl{display:inline-block;margin-top:14px;color:#F2B33D;font-weight:700;text-decoration:none}.hero{margin:12px;border-radius:36px;background:#18201A;color:#F6F2EA;padding:30px 24px 26px}
 .hero small{font-size:13px;letter-spacing:.15em;font-weight:600;color:#F2B33D}
 h1{margin:8px 0 0;font:700 44px/1 Fraunces,Georgia,serif;letter-spacing:-.02em}h1 em{font-weight:500;color:#F2B33D}
 .hero p{margin:12px 0 0;opacity:.8}
@@ -44,7 +44,7 @@ h1{margin:8px 0 0;font:700 44px/1 Fraunces,Georgia,serif;letter-spacing:-.02em}h
 .add{margin:10px 12px 0;display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:28px;background:#18201A;color:#fff;text-decoration:none;font-weight:700}
 [hidden]{display:none!important}
 </style></head><body><main>
-<section class="hero"><small>AMMAMMA SITES · DIRECTORY</small><h1>Shops in<br><em>${esc(name)}</em></h1><p>${shops.length} local ${shops.length === 1 ? 'business' : 'businesses'}. Tap one to see prices and order on WhatsApp.</p></section>
+<section class="hero"><small>AMMAMMA SITES · DIRECTORY</small><h1>Shops in<br><em>${esc(name)}</em></h1><p>${shops.length} local ${shops.length === 1 ? 'business' : 'businesses'}. Tap one to see prices and order on WhatsApp.</p><a class="mapl" href="${esc(siteUrl(''))}map">🗺 See everyone on the live map →</a></section>
 <input id="q" type="search" placeholder="Search ${esc(name)}…" aria-label="Search shops" autocomplete="off">
 <nav class="chips" aria-label="Trades">${chips}</nav>
 <div class="list">${cards || '<p class="empty">No shops here yet.</p>'}</div>

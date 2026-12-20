@@ -3,18 +3,19 @@ import { validate, slugFrom, blockedWord } from './shop.js';
 import { renderShop, renderPoster, simplePage, SHOP_CSP, shopCsp } from './render.js';
 import { LISTS } from './lists.js';
 import { renderTown, statusSvg, statusPage } from './extras.js';
+import { renderMap, renderAdmin, dot, MAP_IMG } from './map.js';
 import { transcribe, itemsFromText } from './voice.js';
 import BUILDER from './builder.html';
 import EDITOR from './edit.html';
 import CSS from './app.css';
 import TOOLS from './tools.client.js';
 
-const LIMITS = { createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200, voicePerDay: 80 };
+const LIMITS = { adminFailsPerDay: 20, createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200, voicePerDay: 80 };
 const MAX_AUDIO = 2 * 1024 * 1024;
 const MAX_PHOTO = 600 * 1024;
 
 // Shop addresses: <slug>.<BASE_DOMAIN> once the domain is live, the builder at sites.<BASE_DOMAIN>.
-const RESERVED = new Set(['www', 'sites', 'send', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'imap', 'pop', 'ftp', 'ns', 'ns1', 'ns2', 'dev', 'staging', 'test', 'blog', 'shop', 'shops', 'help', 'support', 'status', 'cdn', 'static', 'assets', 'docs', 'login', 'account', 'owely', 'akie', 'annambox', 'ammamma', 'resend', 'carpool', 'truckcrew', 'demo', 'links', '_domainconnect']);
+const RESERVED = new Set(['www', 'sites', 'send', 'api', 'app', 'admin', 'mail', 'email', 'smtp', 'imap', 'pop', 'ftp', 'ns', 'ns1', 'ns2', 'dev', 'staging', 'test', 'blog', 'shop', 'shops', 'help', 'support', 'status', 'cdn', 'static', 'assets', 'docs', 'login', 'account', 'owely', 'akie', 'annambox', 'ammamma', 'resend', 'carpool', 'truckcrew', 'demo', 'links', 'map', 'town', 'dashboard', '_domainconnect']);
 const domainLive = (env) => env.DOMAIN_LIVE === '1' && !!env.BASE_DOMAIN;
 const appOrigin = (env, fallback) => (domainLive(env) ? `https://sites.${env.BASE_DOMAIN}` : fallback);
 const shopUrl = (env, fallback, slug) => (domainLive(env) ? `https://${slug}.${env.BASE_DOMAIN}` : `${fallback}/s/${slug}`);
@@ -177,9 +178,27 @@ const api = {
   },
 };
 
-async function admin(request, env, path) {
+const mapCsp = (n) => `default-src 'none'; script-src 'nonce-${n}'; img-src 'self' data: ${MAP_IMG}; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
+
+async function admin(request, env, path, origin) {
   const auth = request.headers.get('Authorization') || '';
-  if (!env.ADMIN_TOKEN || !same(auth, `Bearer ${env.ADMIN_TOKEN}`)) return new Response('Not found', { status: 404 });
+  const ip = await clientKey(request);
+  if (!env.ADMIN_TOKEN || !same(auth, `Bearer ${env.ADMIN_TOKEN}`)) {
+    // Wrong keys are counted per visitor so the key can't be guessed.
+    if (!(await allow(env, 'adminfail:' + ip, LIMITS.adminFailsPerDay))) return json({ ok: false, error: 'limit' }, 429);
+    return new Response('Not found', { status: 404 });
+  }
+  if (path === '/admin/stats' && request.method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT slug, data, status, created_at FROM shops ORDER BY created_at DESC LIMIT 5000').all();
+    const sites = (results || []).map((r) => {
+      const d = JSON.parse(r.data);
+      const u = shopUrl(env, origin, r.slug);
+      const g = d.geo ? dot(r.slug, d, u, { exact: true }) : null;
+      return { slug: r.slug, u, n: d.name, t: d.type, tw: d.town || '', w: d.whatsapp, listed: d.listed !== false, status: r.status, c: r.created_at, la: g ? g.la : null, ln: g ? g.ln : null, o: d.geo ? g.o : null };
+    });
+    const { results: rep } = await env.DB.prepare('SELECT slug, reason, at FROM reports ORDER BY at DESC LIMIT 100').all();
+    return json({ ok: true, sites, reports: (rep || []).map((r) => ({ ...r, url: shopUrl(env, origin, r.slug) })) });
+  }
   if (path === '/admin/reports' && request.method === 'GET') {
     const { results } = await env.DB.prepare('SELECT slug, reason, at FROM reports ORDER BY at DESC LIMIT 200').all();
     return json({ ok: true, reports: results });
@@ -251,6 +270,14 @@ export default {
 
       let m;
       if (method === 'GET' && (m = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster|\/status|\/status\.svg)?\/?$/))) return shopPage(env, m[1], m[2] === '/poster', `${url.origin}/s/${m[1]}`, (m[2] || '').slice(1));
+      if (method === 'GET' && (path === '/map' || path === '/map/')) {
+        const { results } = await env.DB.prepare("SELECT slug, data FROM shops WHERE status = 'live' AND json_extract(data, '$.listed') = 1 AND json_extract(data, '$.geo.lat') IS NOT NULL ORDER BY updated_at DESC LIMIT 5000").all();
+        const dots = (results || []).map((r) => { const d = JSON.parse(r.data); return dot(r.slug, d, shopUrl(env, url.origin, r.slug)); });
+        const n = nonce();
+        return html(renderMap(dots, { nonce: n, home: appOrigin(env, url.origin) + '/', total: dots.length }), { csp: mapCsp(n), cache: 'public, max-age=120' });
+      }
+      if (method === 'GET' && (path === '/admin' || path === '/dashboard')) { const n = nonce(); return html(renderAdmin({ nonce: n }), { csp: mapCsp(n), headers: { 'X-Robots-Tag': 'noindex' } }); }
+      if (method === 'GET' && path.startsWith('/leaflet/')) { const r = await env.ASSETS.fetch(request); const out = new Response(r.body, r); out.headers.set('Cache-Control', 'public, max-age=604800'); return out; }
       if (method === 'GET' && (m = path.match(/^\/town\/([a-z0-9-]{2,30})\/?$/))) {
         const { results } = await env.DB.prepare("SELECT slug, data FROM shops WHERE status = 'live' AND json_extract(data, '$.town') = ? AND json_extract(data, '$.listed') = 1 ORDER BY updated_at DESC LIMIT 500").bind(m[1]).all();
         const shops = (results || []).map((r) => ({ slug: r.slug, d: JSON.parse(r.data) }));
@@ -272,7 +299,7 @@ export default {
         }
         return html(simplePage('Thanks', 'Thanks! మేము చూస్తాం', 'Thank you, we will check this page.', 200), { csp: SHOP_CSP });
       }
-      if (path.startsWith('/admin/')) return admin(request, env, path);
+      if (path.startsWith('/admin/')) return admin(request, env, path, url.origin);
       if (method === 'POST' && path.startsWith('/api/')) {
         if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return err('origin', 'అనుమతి లేదు', 'Not allowed', 403);
         const fn = { '/api/voice': api.voice, '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update }[path];

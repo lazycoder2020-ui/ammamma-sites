@@ -245,5 +245,35 @@
         list.length ? h('button', { class: 'tool', type: 'button', on: { click: () => common(list, onAdd) } }, h('b', { text: isEN() ? 'Common items' : 'మామూలు items' }), h('small', { text: `Tick from ${list.length}` })) : null));
   }
 
-  window.AS = { voice, paste, common, merge, bar };
+  // "Use my location": an optional pin for the map. get() returns {lat,lng}|null, set(v) stores it.
+  function geo(get, set, service) {
+    const box = h('div', { class: 'geo' });
+    const draw = () => {
+      box.replaceChildren();
+      const g = get();
+      if (g) {
+        box.append(h('div', { class: 'geo-ok' }, h('b', { text: '📍 Location సేవ్ అయింది · Location saved' }),
+          h('span', { text: service ? 'Map లో మీ ఇంటి దగ్గర ప్రాంతం మాత్రమే చూపిస్తాం · The public map shows only your rough area, not your house' : 'Map లో, Directions లో మీ shop కనిపిస్తుంది · Customers see your shop on the map and get directions' }),
+          h('button', { type: 'button', class: 'linkbtn', text: 'తీసేయి · Remove', on: { click: () => { set(null); draw(); } } })));
+      } else {
+        const b = h('button', { type: 'button', class: 'btn ghost geo-btn', text: service ? '📍 నేను ఇక్కడ ఉంటా · Use my location' : '📍 Shop దగ్గర ఉన్నా · I am at my shop — use this location' });
+        const note = h('span', { class: 'geo-note', text: 'Optional. ఊర్లో map లో మీ dot కనిపిస్తుంది · Optional. Puts you on the town map' });
+        b.addEventListener('click', () => {
+          if (!navigator.geolocation) { note.textContent = tx('ఈ phone లో location లేదు · Location is not available on this phone'); return; }
+          b.disabled = true; b.textContent = tx('వెతుకుతున్నా… · Finding you…');
+          navigator.geolocation.getCurrentPosition((pos) => {
+            set({ lat: Math.round(pos.coords.latitude * 1e5) / 1e5, lng: Math.round(pos.coords.longitude * 1e5) / 1e5 }); draw();
+          }, (e) => {
+            b.disabled = false; b.textContent = tx(service ? '📍 నేను ఇక్కడ ఉంటా · Use my location' : '📍 Shop దగ్గర ఉన్నా · I am at my shop — use this location');
+            note.textContent = tx(e.code === 1 ? 'Location కి permission ఇవ్వు (Settings లో) · Allow location in your phone settings and try again' : 'Location దొరకలే, బయటకు వెళ్లి మళ్ళీ try చెయ్యి · Could not find you, try again near a window');
+          }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+        });
+        box.append(b, note);
+      }
+    };
+    draw();
+    return box;
+  }
+
+  window.AS = { voice, paste, common, merge, bar, geo };
 })();

@@ -83,6 +83,10 @@ export function validate(input) {
     owner: PHOTO_KEY.test(d.owner || '') ? d.owner : '',
     lang: ['en', 'hi'].includes(d.lang) ? d.lang : 'te',
     listed: d.listed !== false,
+    geo: (() => {
+      const la = Number(d.geo?.lat), ln = Number(d.geo?.lng);
+      return d.geo && Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln) ? { lat: Math.round(la * 1e5) / 1e5, lng: Math.round(ln * 1e5) / 1e5 } : null;
+    })(),
     town: clean(String(d.area || '').split(',').pop(), 40).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30),
     upi: /^[A-Za-z0-9._-]{2,64}@[A-Za-z]{2,32}$/.test(String(d.upi || '').trim()) ? String(d.upi).trim() : '',
     delivery: {
