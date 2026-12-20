@@ -209,6 +209,20 @@ const api = {
     return err('bad_pin', 'WhatsApp number లేదా PIN తప్పు', 'Wrong WhatsApp number or PIN', 403);
   },
 
+  // Owner changes their PIN (needs the edit link and the current PIN).
+  async pin(request, env) {
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'unlock:' + ip, LIMITS.unlocksPerDay))) return err('limit', 'కొంచెం ఆగి try చెయ్యి', 'Please wait and try again', 429);
+    const body = await readJson(request);
+    const newPin = String(body?.newPin || '');
+    if (!goodPin(newPin)) return err('pin', 'PIN 4 అంకెలు, 1111 / 1234 లాంటివి వద్దు', 'PIN must be 4 digits, not too simple');
+    const a = await authorise(env, body);
+    if (a.error) return a.error;
+    const { hash, salt } = await hashPin(newPin);
+    await env.DB.prepare('UPDATE shops SET pin_hash = ?, pin_salt = ? WHERE slug = ?').bind(hash, salt, a.row.slug).run();
+    return json({ ok: true });
+  },
+
   async update(request, env) {
     const ip = await clientKey(request);
     if (!(await allow(env, 'unlock:' + ip, LIMITS.unlocksPerDay))) return err('limit', 'కొంచెం ఆగి try చెయ్యి', 'Please wait and try again', 429);
@@ -254,6 +268,21 @@ async function admin(request, env, path, origin) {
     const status = body?.restore ? 'live' : 'down';
     await env.DB.prepare('UPDATE shops SET status = ? WHERE slug = ?').bind(status, String(body?.slug || '')).run();
     return json({ ok: true, status });
+  }
+  // Owner is stuck (lost link and PIN): make a fresh edit link and a temporary PIN.
+  // The dashboard sends them only to the shop's own registered WhatsApp number.
+  if (path === '/admin/reset' && request.method === 'POST') {
+    const row = await loadShop(env, String((await readJson(request))?.slug || ''));
+    if (!row) return json({ ok: false }, 404);
+    let pin; do { pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0'); } while (!goodPin(pin));
+    const token = randomToken();
+    const { hash, salt } = await hashPin(pin);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE shops SET edit_hash = ?, pin_hash = ?, pin_salt = ?, fails = 0, locked_until = 0 WHERE slug = ?').bind(await sha256(token), hash, salt, row.slug),
+      env.DB.prepare('DELETE FROM hits WHERE k IN (?, ?)').bind('recfail:' + row.slug, 'recday:' + row.slug),
+    ]);
+    const d = JSON.parse(row.data);
+    return json({ ok: true, whatsapp: d.whatsapp, name: d.name, pin, editUrl: `${appOrigin(env, origin)}/edit/${row.slug}#k=${token}` });
   }
   return new Response('Not found', { status: 404 });
 }
@@ -360,7 +389,7 @@ export default {
       if (path.startsWith('/admin/')) return admin(request, env, path, url.origin);
       if (method === 'POST' && path.startsWith('/api/')) {
         if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return err('origin', 'అనుమతి లేదు', 'Not allowed', 403);
-        const fn = { '/api/voice': api.voice, '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update, '/api/find': api.find, '/api/recover': api.recover }[path];
+        const fn = { '/api/voice': api.voice, '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update, '/api/find': api.find, '/api/recover': api.recover, '/api/pin': api.pin }[path];
         if (fn) return fn(request, env, url.origin);
       }
       return html(simplePage('Not found', 'ఈ page లేదు', 'Page not found.'), { status: 404, csp: SHOP_CSP });

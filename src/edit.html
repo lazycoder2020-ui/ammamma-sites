@@ -202,7 +202,20 @@
       })(),
       openBtn, tools, search, list,
       h('button', { class: 'add', type: 'button', on: { click: () => { data.items.push({ name: '', price: '', unit: SERVICE_TYPES.includes(data.type) ? 'from' : 'kg', inStock: true, photo: '' }); dirty(); editScreen(); } } }, '+ కొత్త item · Add item'),
-      h('div', { class: 'grow' }), msg, okBox, saveBtn, help('సహాయం కావాలా?', 'Need help? WhatsApp us', slug)].filter(Boolean));
+      h('div', { class: 'grow' }), msg, okBox, saveBtn, (() => {
+        const p1 = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', 'aria-label': 'New PIN', placeholder: '••••' });
+        const p2 = h('input', { type: 'password', inputmode: 'numeric', maxlength: 4, autocomplete: 'new-password', 'aria-label': 'New PIN again', placeholder: '••••' });
+        const note = h('div', { class: 'hint' });
+        const go = async () => {
+          if (!/^\d{4}$/.test(p1.value) || p1.value !== p2.value) { note.textContent = tx('రెండు సార్లు అదే 4 అంకెలు పెట్టు · Type the same 4 digits twice'); return; }
+          const o = await post('/api/pin', { slug, token, pin, newPin: p1.value }).catch(() => ({ te: 'Internet చూడు', en: 'Check your internet' }));
+          if (o.ok) { pin = p1.value; p1.value = p2.value = ''; note.textContent = tx('PIN మారింది ✓ · PIN changed ✓'); }
+          else note.textContent = EN ? o.en : `${o.te} · ${o.en}`;
+        };
+        return h('details', { class: 'card extras' }, h('summary', { text: '🔑 PIN మార్చు · Change my PIN' }),
+          h('label', { text: 'కొత్త PIN · New PIN' }), p1, h('label', { text: 'మళ్ళీ · Again' }), p2, note,
+          h('button', { class: 'ghost', type: 'button', on: { click: go } }, h('b', { text: 'PIN మార్చు · Change PIN' })));
+      })(), help('సహాయం కావాలా?', 'Need help? WhatsApp us', slug)].filter(Boolean));
   }
 
   if (!slug) findScreen(); else lockScreen();

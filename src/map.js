@@ -230,11 +230,22 @@ td{padding:9px 8px;border-bottom:1px solid #F3EEE5;vertical-align:middle}td a{co
       + '<div class="box"><h2>Reports</h2>' + (S.reports.length ? '<table><tbody>' + S.reports.map((r) => '<tr><td><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.slug) + '</a></td><td><small>' + esc(r.reason || '') + '</small></td><td><small>' + new Date(r.at).toLocaleString() + '</small></td></tr>').join('') + '</tbody></table>' : '<p class="muted">No reports. 🎉</p>') + '</div>';
     const rows = (q) => {
       $('rows').innerHTML = sites.filter((s) => !q || (s.n + ' ' + s.slug + ' ' + s.tw + ' ' + s.w + ' ' + (T[s.t] || T.other).en).toLowerCase().includes(q)).slice(0, 400).map((s) =>
-        '<tr><td><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.n) + '</a><br><small>' + esc(s.slug) + ' · +91 ' + esc(s.w) + (s.listed ? '' : ' · hidden from directory') + '</small></td><td>' + esc((T[s.t] || T.other).en) + '</td><td>' + esc(title(s.tw)) + '</td><td><small>' + new Date(s.c).toLocaleDateString() + '</small></td><td><span class="pill ' + (s.status === 'live' ? 'live">Live' : 'down">Down') + '</span></td><td><button class="sm' + (s.status === 'live' ? ' red' : '') + '" data-slug="' + esc(s.slug) + '" data-restore="' + (s.status === 'live' ? '' : '1') + '">' + (s.status === 'live' ? 'Take down' : 'Restore') + '</button></td></tr>').join('');
+        '<tr><td><a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.n) + '</a><br><small>' + esc(s.slug) + ' · +91 ' + esc(s.w) + (s.listed ? '' : ' · hidden from directory') + '</small></td><td>' + esc((T[s.t] || T.other).en) + '</td><td>' + esc(title(s.tw)) + '</td><td><small>' + new Date(s.c).toLocaleDateString() + '</small></td><td><span class="pill ' + (s.status === 'live' ? 'live">Live' : 'down">Down') + '</span></td><td style="white-space:nowrap"><button class="sm" data-reset="' + esc(s.slug) + '">🔑 New link</button> <button class="sm' + (s.status === 'live' ? ' red' : '') + '" data-slug="' + esc(s.slug) + '" data-restore="' + (s.status === 'live' ? '' : '1') + '">' + (s.status === 'live' ? 'Take down' : 'Restore') + '</button></td></tr>').join('');
     };
     rows('');
     $('fq').addEventListener('input', (e) => rows(e.target.value.trim().toLowerCase()));
     $('rows').addEventListener('click', async (e) => {
+      const rb = e.target.closest('[data-reset]');
+      if (rb) {
+        if (!confirm('Make a new edit link and temporary PIN for ' + rb.dataset.reset + '? The old link and PIN stop working. It goes only to the WhatsApp number of this shop.')) return;
+        const w = window.open('', '_blank');
+        const r = await api('/admin/reset', { slug: rb.dataset.reset }); const o = await r.json().catch(() => ({}));
+        if (!o.ok) { if (w) w.close(); alert('Could not reset. Try again.'); return; }
+        const text = ['నమస్తే 🙏 Ammamma Sites నుంచి.', o.name + ' website కి కొత్త edit link:', o.editUrl, '', 'Temporary PIN: ' + o.pin, 'Open చేసి "PIN మార్చు" లో నీ సొంత PIN పెట్టు. ఈ link, PIN ఎవ్వరికీ పంపకు.', '', 'New edit link for your website above. Open it, then set your own PIN under "Change my PIN". Never share it.'].join(String.fromCharCode(10));
+        const url = 'https://wa.me/91' + o.whatsapp + '?text=' + encodeURIComponent(text);
+        if (w) w.location = url; else location.href = url;
+        return;
+      }
       const b = e.target.closest('[data-slug]'); if (!b) return;
       const restore = !!b.dataset.restore;
       if (!confirm((restore ? 'Restore ' : 'Take down ') + b.dataset.slug + '?')) return;
