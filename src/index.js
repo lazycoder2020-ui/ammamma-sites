@@ -11,7 +11,7 @@ import EDITOR from './edit.html';
 import CSS from './app.css';
 import TOOLS from './tools.client.js';
 
-const LIMITS = { adminFailsPerDay: 20, createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200, voicePerDay: 80 };
+const LIMITS = { findsPerDay: 30, recoversPerDay: 30, adminFailsPerDay: 20, createsPerDay: 3, photosPerDay: 40, reportsPerDay: 10, unlocksPerDay: 200, voicePerDay: 80 };
 const MAX_AUDIO = 2 * 1024 * 1024;
 const MAX_PHOTO = 600 * 1024;
 
@@ -22,6 +22,8 @@ const appOrigin = (env, fallback) => (domainLive(env) ? `https://sites.${env.BAS
 const shopUrl = (env, fallback, slug) => (domainLive(env) ? `https://${slug}.${env.BASE_DOMAIN}` : `${fallback}/s/${slug}`);
 const redirect = (to, status = 301) => new Response(null, { status, headers: securityHeaders({ Location: to, 'Cache-Control': 'public, max-age=3600' }) });
 const LOCK_MS = 15 * 60 * 1000;
+const RECOVER_LOCK_MS = 24 * 60 * 60 * 1000;
+const waDigits = (v) => String(v ?? '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
 
 const appCsp = (n) =>
   `default-src 'none'; script-src 'nonce-${n}' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
@@ -165,6 +167,42 @@ const api = {
     return json({ ok: true, data: JSON.parse(a.row.data) });
   },
 
+  // "I lost my edit link": find my websites by my WhatsApp number (it is shown on the site anyway).
+  async find(request, env, origin) {
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'find:' + ip, LIMITS.findsPerDay))) return err('limit', 'కొంచెం ఆగి try చెయ్యి', 'Please wait and try again', 429);
+    const wa = waDigits((await readJson(request))?.whatsapp);
+    if (!/^[6-9]\d{9}$/.test(wa)) return err('whatsapp', 'WhatsApp number 10 అంకెలు', 'Enter your 10-digit WhatsApp number');
+    const { results } = await env.DB.prepare("SELECT slug, data FROM shops WHERE status = 'live' AND json_extract(data, '$.whatsapp') = ? ORDER BY created_at DESC LIMIT 10").bind(wa).all();
+    return json({ ok: true, sites: (results || []).map((r) => { const d = JSON.parse(r.data); return { slug: r.slug, name: d.name, type: d.type, url: shopUrl(env, origin, r.slug) }; }) });
+  },
+
+  // Get back in with WhatsApp number + PIN, without the old link. Gives a fresh edit link.
+  // Five wrong tries lock this site for 24 hours, so a PIN can't be guessed.
+  async recover(request, env, origin) {
+    const ip = await clientKey(request);
+    if (!(await allow(env, 'recover:' + ip, LIMITS.recoversPerDay))) return err('limit', 'ఇవాళ్టికి చాలు, రేపు try చెయ్యి', 'Too many tries today. Try tomorrow', 429);
+    const body = await readJson(request);
+    const row = await loadShop(env, String(body?.slug || ''));
+    if (!row || row.status !== 'live') return err('not_found', 'ఈ shop దొరకలే', 'Shop not found', 404);
+    const now = Date.now();
+    if (row.locked_until > now) {
+      const hrs = Math.ceil((row.locked_until - now) / 3600000);
+      return err('locked', `చాలా సార్లు తప్పు. ${hrs} గంటల తర్వాత try చెయ్యి, లేదా మాకు WhatsApp చెయ్యి`, `Too many wrong tries. Try again in ${hrs} h, or WhatsApp us`, 429);
+    }
+    const d = JSON.parse(row.data);
+    const { hash } = await hashPin(String(body?.pin || ''), row.pin_salt);
+    if (waDigits(body?.whatsapp) === d.whatsapp && same(hash, row.pin_hash)) {
+      const token = randomToken();
+      await env.DB.prepare('UPDATE shops SET edit_hash = ?, fails = 0 WHERE slug = ?').bind(await sha256(token), row.slug).run();
+      return json({ ok: true, token, data: d, editUrl: `${appOrigin(env, origin)}/edit/${row.slug}#k=${token}` });
+    }
+    const fails = row.fails + 1;
+    if (fails >= 5) await env.DB.prepare('UPDATE shops SET fails = 0, locked_until = ? WHERE slug = ?').bind(now + RECOVER_LOCK_MS, row.slug).run();
+    else await env.DB.prepare('UPDATE shops SET fails = ? WHERE slug = ?').bind(fails, row.slug).run();
+    return err('bad_pin', 'WhatsApp number లేదా PIN తప్పు', 'Wrong WhatsApp number or PIN', 403);
+  },
+
   async update(request, env) {
     const ip = await clientKey(request);
     if (!(await allow(env, 'unlock:' + ip, LIMITS.unlocksPerDay))) return err('limit', 'కొంచెం ఆగి try చెయ్యి', 'Please wait and try again', 429);
@@ -254,6 +292,7 @@ export default {
         if (RESERVED.has(sub) || !/^[a-z0-9-]{3,40}$/.test(sub)) return html(simplePage('Not found', 'ఈ page లేదు', 'Page not found.'), { status: 404, csp: SHOP_CSP });
         if (method === 'GET' && (path === '/' || path === '/poster' || path === '/status' || path === '/status.svg')) return shopPage(env, sub, path === '/poster', `https://${sub}.${base}`, path.slice(1));
         if (method === 'GET' && path.startsWith('/s/')) return redirect(`https://${sub}.${base}/`);
+        if (method === 'GET' && (path === '/edit' || path === '/edit/')) return redirect(`https://sites.${base}/edit/${sub}`);
         const ok = path.startsWith('/fonts/') || path.startsWith('/p/') || path.startsWith('/r/') || path === '/favicon.ico';
         if (!ok) return redirect(`https://sites.${base}${path}`);
       }
@@ -261,7 +300,7 @@ export default {
       if (domainLive(env) && method === 'GET' && !sub && url.hostname !== base) {
         let r;
         if ((r = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster)?\/?$/))) return redirect(`https://${r[1]}.${base}/${r[2] ? 'poster' : ''}`);
-        if (path === '/' || path === '/new' || path.startsWith('/edit/')) return redirect(`https://sites.${base}${path}`);
+        if (path === '/' || path === '/new' || path === '/edit' || path.startsWith('/edit/')) return redirect(`https://sites.${base}${path}`);
       }
       if (sub === 'sites' && method === 'GET' && (m0 = path.match(/^\/s\/([a-z0-9-]{3,40})(\/poster)?\/?$/))) return redirect(`https://${m0[1]}.${base}/${m0[2] ? 'poster' : ''}`);
       if (method === 'GET' && path === '/new') return page(BUILDER, env);
@@ -299,6 +338,7 @@ export default {
         return html(renderTown(m[1], shops, { siteUrl, filter: t, nonce: n }), { csp: shopCsp(n), cache: 'public, max-age=300' });
       }
       if (method === 'GET' && (m = path.match(/^\/edit\/([a-z0-9-]{3,40})$/))) return page(EDITOR, env, { SLUG: m[1] });
+      if (method === 'GET' && (path === '/edit' || path === '/edit/' || path === '/find')) return page(EDITOR, env, { SLUG: '' });
       if (method === 'GET' && (m = path.match(/^\/(p\/[A-Za-z0-9_-]{16,40}\.(jpg|webp))$/))) {
         const obj = await env.PHOTOS.get(m[1]);
         if (!obj) return new Response('Not found', { status: 404 });
@@ -314,8 +354,8 @@ export default {
       if (path.startsWith('/admin/')) return admin(request, env, path, url.origin);
       if (method === 'POST' && path.startsWith('/api/')) {
         if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return err('origin', 'అనుమతి లేదు', 'Not allowed', 403);
-        const fn = { '/api/voice': api.voice, '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update }[path];
-        if (fn) return fn(request, env);
+        const fn = { '/api/voice': api.voice, '/api/photo': api.photo, '/api/preview': api.preview, '/api/sites': api.create, '/api/unlock': api.unlock, '/api/update': api.update, '/api/find': api.find, '/api/recover': api.recover }[path];
+        if (fn) return fn(request, env, url.origin);
       }
       return html(simplePage('Not found', 'ఈ page లేదు', 'Page not found.'), { status: 404, csp: SHOP_CSP });
     } catch (e) {

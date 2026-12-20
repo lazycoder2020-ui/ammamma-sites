@@ -54,7 +54,8 @@ export function renderHome({ nonce, count, towns, recent, support, email = 'supp
   const faq = [
     ['Is it really free?', 'నిజంగా free నా?', 'Yes. No fee, no trial, no “premium”. Ammamma Sites is made by Annambox Technologies so every small business can be online.'],
     ['Do I need a login or an app?', 'Login, app కావాలా?', 'No. Just your phone’s browser. You get a private edit link and a 4-digit PIN instead of a password.'],
-    ['How do I change prices later?', 'Prices ఎలా మార్చాలి?', 'Open the edit link we send to your WhatsApp, enter your PIN, change anything. It’s live instantly.'],
+    ['How do I change prices later?', 'Prices ఎలా మార్చాలి?', 'Open your edit link, or tap “My website” at the top of this page, type your WhatsApp number and PIN. Change anything, it’s live instantly.'],
+    ['I forgot my website link. Where is it?', 'నా website link మర్చిపోయా', 'Tap “My website” at the top of this page and type your WhatsApp number. Your website shows up.'],
     ['Who gets the money?', 'డబ్బు ఎవరికి?', 'You do. Customers pay your UPI ID directly, or cash when they collect. We never handle payments.'],
     ['I do a service, not a shop. Can I use it?', 'Shop లేదు, service చేస్తా', 'Yes — electricians, tailors, tutors, drivers, beauty parlours, repairs, rentals. Customers book you on WhatsApp.'],
     ['What if I get stuck?', 'అర్థం కాకపోతే?', `WhatsApp us or email ${email} and a real person helps you finish.`],
@@ -80,7 +81,7 @@ a{color:inherit}.f{font-family:'Fraunces',Georgia,serif}.t{display:inline}html.e
 header{display:flex;align-items:center;gap:10px;padding:14px 0}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 21px 'Fraunces',serif;letter-spacing:-.01em}.logo i{color:#B5791A}
 .logo span{width:38px;height:38px;border-radius:12px;background:var(--ink);display:grid;place-items:center}
-.lang{margin-left:auto;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:var(--ink)}
+.mine{margin-left:auto;font-weight:700;font-size:14px;text-decoration:none;padding:8px 4px}.lang{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;font:600 14px inherit;font-family:inherit;cursor:pointer;color:var(--ink)}
 .hero{display:grid;gap:28px;padding:18px 0 40px;align-items:center}
 @media(min-width:900px){.hero{grid-template-columns:1.1fr .9fr;padding:40px 0 70px}}
 .live{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 12px;font-size:14px;font-weight:700}
@@ -169,7 +170,7 @@ footer{padding:36px 0 120px;color:var(--muted);font-size:14px;display:flex;flex-
 <div class="strip" aria-hidden="true"><span>${Array(2).fill('Free forever<i>✦</i>WhatsApp orders<i>✦</i>UPI pay<i>✦</i>తెలుగు · हिंदी · English<i>✦</i>Live town map<i>✦</i>No login<i>✦</i>Shops &amp; services<i>✦</i>').join('')}</span></div>
 <div class="wrap">
 <header><a class="logo" href="/"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2B33D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/></svg></span>Ammamma <i>Sites</i></a>
-<button class="lang" id="lang" type="button">English</button></header>
+<a class="mine" href="/edit">${t('నా website · ')}My website</a><button class="lang" id="lang" type="button">English</button></header>
 
 <div class="hero">
   <div>
@@ -232,7 +233,7 @@ footer{padding:36px 0 120px;color:var(--muted);font-size:14px;display:flex;flex-
 <section class="wrap rv"><div class="end">
   <div class="eyebrow" style="color:var(--gold)">Free · 2 minutes</div><h2>Your son is busy. <em>You're not.</em></h2>${t('<span class="h2t" style="color:rgba(246,242,234,.8)">నీ కొడుకు help అక్కర్లే. నువ్వే చేసుకో.</span>')}
   <div class="ctas" style="margin-top:22px"><a class="btn pri" href="/new">Make my website <span class="ar">→</span></a></div>
-  <div class="edit"><span>Already have one? Open the edit link in your WhatsApp.</span>${wa ? `<a href="${esc(wa)}">Lost it? WhatsApp us</a>` : ''}<a href="mailto:${esc(email)}">${esc(email)}</a></div>
+  <div class="edit"><span>Already have one?</span><a href="/edit">Find &amp; edit my website →</a><a href="mailto:${esc(email)}">${esc(email)}</a></div>
 </div></section>
 
 <footer class="wrap"><a class="logo" href="/"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2B33D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7M5 9v11h14V9M10 20v-6h4v6"/></svg></span>Ammamma <i>Sites</i></a>

@@ -323,6 +323,12 @@
         h('a', { class: 'ghost', href: o.url.replace(/\/$/, '') + '/status', target: '_blank', rel: 'noopener', text: 'Status photo చెయ్యి · WhatsApp status picture' }),
         h('div', { class: 'warn' }, h('b', { text: EN ? 'Keep your edit link + PIN safe' : 'Edit link + PIN దాచుకో' }), h('div', { text: 'Prices, photos మార్చడానికి ఇవి కావాలి. ఎవ్వరికీ చెప్పకు. · You need these to change your site. Never share them.' }),
           h('a', { class: 'ghost', style: 'margin-top:10px', href: keep, text: 'నాకే WhatsApp చెయ్యి · Send to my WhatsApp' })),
+        h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:6px' },
+          h('b', { text: EN ? '📲 Keep it on your phone like an app' : '📲 App లాగా phone లో పెట్టుకో' }),
+          h('div', { class: 'hint', text: 'Website open చేసి · Open your website, then:' }),
+          h('div', { class: 'hint', text: 'Android: ⋮ menu → Home screen కి add · Add to Home screen' }),
+          h('div', { class: 'hint', text: 'iPhone: Share ⬆ → Add to Home Screen' }),
+          h('div', { class: 'hint', text: `మర్చిపోతే: ${location.host}/edit లో నీ WhatsApp number పెట్టు · Forgot it? Go to ${location.host}/edit and type your WhatsApp number` })),
         help('ఏదైనా problem ఉందా?', 'Any problem? WhatsApp us', o.slug),
       ];
     },

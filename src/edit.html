@@ -17,7 +17,8 @@
   const slug = app.dataset.slug;
   const SUPPORT = app.dataset.support || '';
   const help = (te, en, note) => SUPPORT ? h('a', { class: 'help', href: `https://wa.me/${SUPPORT}?text=${encodeURIComponent('Ammamma Sites help 🙏' + (note ? ' · ' + note : ''))}`, target: '_blank', rel: 'noopener' }, h('span', { class: 'wa', 'aria-hidden': 'true' }), h('span', {}, EN ? h('b', { text: en }) : [h('b', { text: te }), ' · ' + en])) : null;
-  const token = new URLSearchParams(location.hash.slice(1)).get('k') || '';
+  let token = new URLSearchParams(location.hash.slice(1)).get('k') || '';
+  let newLink = '';
   // Keep the secret out of the address bar once read.
   if (token) history.replaceState(null, '', location.pathname);
   const LISTS = {{LISTS}};
@@ -52,11 +53,62 @@
   const say = (o, good) => { msg.hidden = false; msg.className = 'msg ' + (good ? 'good' : 'bad'); msg.textContent = typeof o === 'string' ? tx(o) : (EN ? o.en : `${o.te} · ${o.en}`); };
   const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
 
-  function lockScreen() {
-    if (!token) {
-      app.replaceChildren(h('h1', { text: EN ? 'You need your edit link' : 'Edit link కావాలి' }), h('div', { class: 'sub', text: 'Open the edit link you saved on WhatsApp. This page needs it.' }), help('Link పోయిందా?', 'Lost your link? WhatsApp us', slug));
-      return;
+  // No website link? Find your websites by your WhatsApp number.
+  function findScreen() {
+    const wa = h('input', { id: 'fwa', type: 'tel', inputmode: 'numeric', maxlength: 14, autocomplete: 'tel', placeholder: '98765 43210' });
+    const out = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+    const go = async () => {
+      msg.hidden = true; out.replaceChildren();
+      const o = await post('/api/find', { whatsapp: wa.value }).catch(() => ({ te: 'Internet చూడు', en: 'Check your internet' }));
+      if (!o.ok) return say(o);
+      if (!o.sites.length) return say({ te: 'ఈ number తో website లేదు. Website చేసినప్పుడు పెట్టిన number పెట్టు', en: 'No website with this number. Use the number you gave when you made it' });
+      for (const x of o.sites) out.append(h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:8px' },
+        h('b', { style: 'font-size:18px' }, document.createTextNode(x.name)), h('span', { class: 'hint' }, document.createTextNode(x.url.replace(/^https?:\/\//, ''))),
+        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' },
+          h('a', { class: 'ghost', href: x.url, target: '_blank', rel: 'noopener', text: 'చూడు · Open' }),
+          h('a', { class: 'cta', href: '/edit/' + x.slug, text: 'మార్చు · Edit' }))));
+    };
+    wa.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    app.replaceChildren(
+      h('div', { class: 'top' }, h('a', { class: 'back', href: '/', text: '‹ వెనక్కి / Back' }), h('button', { class: 'lang', type: 'button', on: { click: () => { setLang(!EN); findScreen(); } } }, EN ? 'తెలుగు' : 'English')),
+      EN ? h('h1', { text: 'Find my website' }) : h('div', {}, h('h1', { text: 'నా website ఎక్కడ?' }), h('div', { class: 'sub', text: 'Find my website' })),
+      h('div', { class: 'sub', text: 'Website చేసినప్పుడు పెట్టిన WhatsApp number పెట్టు · Enter the WhatsApp number you used' }),
+      h('div', {}, h('label', { for: 'fwa', text: 'WhatsApp number' }), wa), msg,
+      h('button', { class: 'cta', type: 'button', on: { click: go } }, h('b', { text: EN ? 'Find' : 'వెతుకు · Find' })), out,
+      help('ఇంకా దొరకలేదా?', 'Still stuck? WhatsApp us'));
+    wa.focus();
+  }
+
+  // Lost the edit link? WhatsApp number + PIN gets you back in with a fresh link.
+  function recoverScreen() {
+    const wa = h('input', { id: 'rwa', type: 'tel', inputmode: 'numeric', maxlength: 14, autocomplete: 'tel', placeholder: '98765 43210' });
+    let rp = '';
+    const row = h('div', { class: 'pinrow', 'aria-label': 'PIN entered' });
+    const dots = () => { row.replaceChildren(); for (let i = 0; i < 4; i++) row.append(h('i', { class: i < rp.length ? 'f' : '' })); };
+    dots();
+    const pad = h('div', { class: 'pad' });
+    for (const l of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) {
+      pad.append(h('button', { type: 'button', 'aria-label': l === '⌫' ? 'Delete' : l || undefined, text: l, on: { click: async () => {
+        if (l === '⌫') rp = rp.slice(0, -1); else if (l && rp.length < 4) rp += l;
+        dots();
+        if (rp.length === 4) {
+          const o = await post('/api/recover', { slug, whatsapp: wa.value, pin: rp }).catch(() => ({ te: 'Internet చూడు', en: 'Check your internet' }));
+          if (o.ok) { token = o.token; pin = rp; data = o.data; newLink = o.editUrl; return editScreen(); }
+          rp = ''; dots(); return say(o);
+        }
+      } } }));
     }
+    app.replaceChildren(
+      h('div', { style: 'text-align:center;margin-top:10px' }, EN ? h('h1', { text: 'Open with your PIN' }) : [h('h1', { text: 'PIN తో open చెయ్యి' }), h('div', { class: 'sub', text: 'Open with your PIN' })]),
+      h('div', { class: 'sub', style: 'text-align:center', text: 'Edit link లేకపోయినా పర్వాలేదు · No edit link? No problem' }),
+      h('div', {}, h('label', { for: 'rwa', text: 'నీ WhatsApp number · Your WhatsApp number' }), wa),
+      h('label', { style: 'text-align:center', text: 'నీ PIN · Your PIN' }), row, msg, pad,
+      h('div', { class: 'hint', style: 'text-align:center', text: '5 సార్లు తప్పు అయితే 24 గంటలు lock · 5 wrong tries locks it for 24 hours' }),
+      help('PIN మర్చిపోయావా?', 'Forgot PIN? WhatsApp us', slug));
+  }
+
+  function lockScreen() {
+    if (!token) return recoverScreen();
     const row = h('div', { class: 'pinrow', 'aria-label': 'PIN entered' });
     for (let i = 0; i < 4; i++) row.append(h('i', { class: i < pin.length ? 'f' : '' }));
     const pad = h('div', { class: 'pad' });
@@ -127,7 +179,10 @@
       saveBtn.disabled = false;
       if (o.ok) { saved = true; msg.hidden = true; editScreen(); } else say(o);
     } } }, h('b', { text: 'సేవ్ చెయ్యి' }), h('small', { text: 'Save changes' }));
-    app.replaceChildren(
+    const linkCard = newLink ? h('div', { class: 'warn' }, h('b', { text: EN ? 'New edit link made' : 'కొత్త edit link వచ్చింది' }),
+      h('div', { text: 'పాత link ఇక పని చెయ్యదు. ఇది నీకే WhatsApp చేసుకో · Your old link no longer works. Send this one to your own WhatsApp.' }),
+      h('a', { class: 'ghost', style: 'margin-top:10px', href: `https://wa.me/91${data.whatsapp}?text=${encodeURIComponent('నా website edit link (ఎవ్వరికీ పంపకు): ' + newLink)}`, target: '_blank', rel: 'noopener', text: 'నాకే WhatsApp చెయ్యి · Send to my WhatsApp' })) : null;
+    app.replaceChildren(...[linkCard,
       h('div', { class: 'top' }, h('div', {}, h('h1', { style: 'font-size:24px' }, document.createTextNode(data.name)), h('div', { class: 'sub', text: 'నీ items · Your items' })),
         h('div', { style: 'display:flex;gap:8px;align-items:center' }, h('button', { class: 'lang', type: 'button', 'aria-label': 'Change language', on: { click: () => { setLang(!EN); editScreen(); } } }, EN ? 'తెలుగు' : 'English'),
           h('a', { class: 'ghost', href: '/s/' + slug, target: '_blank', rel: 'noopener', text: 'Site చూడు · View site' }), h('a', { class: 'ghost', href: '/s/' + slug + '/status', target: '_blank', rel: 'noopener', text: 'Status photo' }))),
@@ -147,10 +202,10 @@
       })(),
       openBtn, tools, search, list,
       h('button', { class: 'add', type: 'button', on: { click: () => { data.items.push({ name: '', price: '', unit: SERVICE_TYPES.includes(data.type) ? 'from' : 'kg', inStock: true, photo: '' }); dirty(); editScreen(); } } }, '+ కొత్త item · Add item'),
-      h('div', { class: 'grow' }), msg, okBox, saveBtn, help('సహాయం కావాలా?', 'Need help? WhatsApp us', slug));
+      h('div', { class: 'grow' }), msg, okBox, saveBtn, help('సహాయం కావాలా?', 'Need help? WhatsApp us', slug)].filter(Boolean));
   }
 
-  lockScreen();
+  if (!slug) findScreen(); else lockScreen();
 })();
 </script>
 </body>
