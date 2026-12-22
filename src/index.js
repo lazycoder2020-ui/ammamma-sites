@@ -363,6 +363,7 @@ export default {
         return html(renderMap(dots, { nonce: n, home: appOrigin(env, url.origin) + '/', total: dots.length }), { csp: mapCsp(n), cache: 'public, max-age=120' });
       }
       if (method === 'GET' && (path === '/admin' || path === '/dashboard')) { const n = nonce(); return html(renderAdmin({ nonce: n }), { csp: mapCsp(n), headers: { 'X-Robots-Tag': 'noindex' } }); }
+      if (method === 'GET' && path === '/media/launch.mp4') { const r = await env.ASSETS.fetch(request); const out = new Response(r.body, r); out.headers.set('Cache-Control', 'public, max-age=86400'); return out; }
       if (method === 'GET' && path.startsWith('/leaflet/')) { const r = await env.ASSETS.fetch(request); const out = new Response(r.body, r); out.headers.set('Cache-Control', 'public, max-age=604800'); return out; }
       if (method === 'GET' && (m = path.match(/^\/town\/([a-z0-9-]{2,30})\/?$/))) {
         const { results } = await env.DB.prepare("SELECT slug, data FROM shops WHERE status = 'live' AND json_extract(data, '$.town') = ? AND json_extract(data, '$.listed') = 1 ORDER BY updated_at DESC LIMIT 500").bind(m[1]).all();
